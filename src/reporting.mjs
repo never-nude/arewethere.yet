@@ -28,14 +28,18 @@ const feeds = [
 ];
 
 const topics = [
-  ['oversight', /\b(?:safeguards?|safety|risk\w*|privacy|regulat\w+|lawsuits?|courts?|security|hack\w*|abuse|fraud|surveillance|oversight|audit\w*|deepfakes?|bias|polic(?:y|ies)|bans?|copyright|harm\w*|lawmakers?|sues?|misuse|ethics)\b/i],
-  ['resources', /\b(?:data ?cent(?:er|re)s?|power|electricity|energy|grid|chips?|GPUs?|funding|raises?|invest\w*|infrastructure|compute|water|semiconductors?|processors?)\b/i],
+  ['oversight', /\b(?:safeguards?|safety|risks?(?! appetite)|self[- ]preservation|whistleblowers?|privacy|regulat\w+|lawsuits?|courts?|security|hack\w*|abuse|fraud|surveillance|oversight|audit\w*|deepfakes?|bias|polic(?:y|ies)|bans?|copyright|harm\w*|lawmakers?|sues?|misuse|ethics)\b/i],
+  ['resources', /\b(?:data ?cent(?:er|re)s?|power (?:plants?|grids?|suppl\w+|demand)|electricity|energy|grid|chips?|GPUs?|funding|raises?|invest\w*|infrastructure|compute|water|semiconductors?|processors?)\b/i],
   ['work', /\b(?:workers?|labor|workplace|jobs?|hiring|productivity|layoffs?|automation|teachers?|schools?|education|employees?|doctors?|hospitals?|workforce|wages?|businesses|careers?|customer support)\b/i],
   ['research', /\b(?:research\w*|science|scientists?|stud(?:ies|y)|discover\w*|experiment\w*|medicine|breakthroughs?|mathematic\w*|biology|drug\w*|physics|chemistry|papers?)\b/i],
   ['ability', /\b(?:systems?|models?|agents?|chatbots?|benchmark\w*|tests?|ability|capabilit\w*|cod(?:e|ing)|reason\w*|robots?|generat\w+|videos?|images?|outperform\w*|translation|assistants?|GPT-?\d[\w.-]*)\b/i],
 ];
 const ai = /\b(?:AI|artificial intelligence|machine learning|deep learning|neural net(?:work)?s?|LLMs?|language models?|OpenAI|ChatGPT|GPT-?\d[\w.-]*|Anthropic|Claude (?:Code|Opus|Sonnet|Haiku)|DeepMind|Google['’]s Gemini|Gemini \d+|DeepSeek|Grok|xAI|AI-powered)\b/i;
 const excluded = /\b(?:sponsored|sponsorship|paid (?:post|content|partner)|advertorial|promoted|promos?|promotions?|promotional|partner content|opinion|op-ed|commentary|editorial|affiliates?|coupons?|discounts?|gift guide|best deals?|buy now|tickets?|register now|sign up|webinars?|podcasts?|newsletters?|livestream|the download|black friday)\b|% off\b/i;
+// The short report covers evidence about how AI works. Avoid graphic or
+// sensational headlines, celebrity items, and financial commentary. Continue
+// to include safety tests and substantive coverage of human oversight.
+const outsideBrief = /\b(?:apocalypse|doomsday|nightmare|end of the world|extinction|their own existence|suicid\w*|self[- ]harm|SNL|late[- ]night show|celebrity|risk appetite|wall street (?:bets|is betting))\b/i;
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—' };
 
 function plain(text) {
@@ -67,12 +71,13 @@ function prepare(article, feed, cutoff) {
   if (typeof article.title !== 'string' || typeof article.author !== 'string') return null;
   const title = plain(article.title);
   const url = canonical(article.url, feed);
-  if (!url || !title || title.length > 300 || excluded.test(title)) return null;
+  if (!url || !title || title.length > 300 || excluded.test(title) || outsideBrief.test(title)) return null;
   const authors = article.author.replaceAll('’', "'").split(/,\s*|\s+(?:and|&)\s+/i)
     .map(name => feed.writers.find(writer => writer.toLowerCase() === name.trim().toLowerCase()));
   if (!authors.every(Boolean)) return null;
-  const topic = article.topic ?? topics.find(([, pattern]) => pattern.test(title))?.[0] ??
-    topics.find(([, pattern]) => pattern.test(article.tags || ''))?.[0];
+  // A publisher's general tags alone can connect an unrelated headline to
+  // the wrong forecast question. Recheck saved stories under this rule too.
+  const topic = article.insight ? article.topic : topics.find(([, pattern]) => pattern.test(title))?.[0];
   if (!topics.some(([id]) => id === topic)) return null;
   // Keep an unknown publication hour unknown, especially across time zones.
   const publishedAt = /^\d{4}-\d{2}-\d{2}$/.test(article.publishedAt) ? article.publishedAt : new Date(published).toISOString();
@@ -97,7 +102,7 @@ async function readFeed(feed, fetcher, cutoff) {
     const creators = fields(item, 'dc:creator');
     const links = [...fields(item, 'feedburner:origLink'), ...fields(item, 'link'), ...fields(item, 'guid')];
     const article = prepare({
-      title, tags, url: links.find(link => canonical(link, feed)),
+      title, url: links.find(link => canonical(link, feed)),
       author: (creators.length ? creators : fields(item, 'author')).join(', '),
       publishedAt: fields(item, 'pubDate')[0] ?? fields(item, 'dc:date')[0],
     }, feed, cutoff);

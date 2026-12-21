@@ -1,4 +1,7 @@
 export const entries = [
+  ['agentic|agentic AI', 'Agentic AI', 'AI that can take several steps toward a goal. For example, it might compare train times and put a trip on a calendar.'],
+  ['open source|open-source', 'Open source', 'Software whose license lets people read, change and share its instructions. The rules for sharing the AI itself can be different.'],
+  ['operating system|operating systems', 'Operating system', 'The main software that manages a computer or phone and lets its apps run. Windows and iOS are examples.'],
   ['AI chip|AI chips|computer chip|computer chips|chip|chips', 'Computer chip', 'A small part inside a computer that can carry out calculations. Some chips are designed to do many calculations for AI at the same time.'],
   ['chatbot|chatbots', 'Chatbot', 'Software that answers questions in a conversation. A chatbot can give a fluent answer even when it gets a fact wrong.'],
   ['deepfake|deepfakes', 'Deepfake', 'A picture, video or recording altered or made by AI to make it seem that someone said or did something.'],

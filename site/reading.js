@@ -25,9 +25,11 @@ function relatedReading(stories) {
     [['work','resources'], 'How quickly could improvements reach everyday life?', 'Equipment, energy and people’s willingness to use a tool all affect how quickly a discovery spreads.'],
   ];
   const rows = paths.flatMap(([topics, question, explanation]) => {
-    const story = stories.find(s => topics.includes(s.topic));
+    const matches = stories.filter(s => topics.includes(s.topic));
+    const story = matches.find(s => s.insight) ?? matches[0];
     if (!story) return [];
     return ['<li><strong>' + question + '</strong> ' + explanation +
+      (story.insight ? '<p>' + html(story.insight) + '</p>' : '') +
       '<p>Related reporting by ' + html(story.author) + ' in ' + html(story.publisher) + '</p>' +
       '<a rel="external" href="' + html(story.url) + '">' + html(story.title) + '</a></li>'];
   });

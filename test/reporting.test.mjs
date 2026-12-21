@@ -86,3 +86,14 @@ test('the general TechCrunch feed backs up the AI section and still enforces the
   assert.equal(result.articles.length,1);
   assert.equal(result.sources.find(s=>s.name==='TechCrunch').matches,1);
 });
+
+test('headline topics need a direct link to the evidence and saved links also get rechecked', async () => {
+  const items = [story({title:'AI agents try to preserve their own existence while testing chips'}),
+    story({title:'A new executive starts Monday',more:'<category>AI safety</category>'}),
+    story({title:'The risk appetite of AI investors'}),
+    story({title:'Researchers test AI safety',url:'https://techcrunch.com/safety/'})];
+  const previous = {articles:[{publisher:'TechCrunch',author:'Sarah Perez',publishedAt:now.toISOString(),
+    title:'Celebrity AI models',url:'https://techcrunch.com/old/',topic:'ability'}]};
+  const result = await collectReporting({now,previous,fetcher:feed(items)});
+  assert.deepEqual(result.articles.map(t=>t.topic),['oversight']);
+});
