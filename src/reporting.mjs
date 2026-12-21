@@ -39,6 +39,7 @@ const excluded = /\b(?:sponsored|sponsorship|paid (?:post|content|partner)|adver
 // The short report covers evidence about how AI works. Avoid graphic or
 // sensational headlines, celebrity items, and financial commentary. Continue
 // to include safety tests and substantive coverage of human oversight.
+const personnel = /\b(?:employee|executive|chief|scientist|researcher|engineer|founder|CEO|CTO|staffer)\s+(?:leaves|quits|joins|steps down|resigns|departs|is leaving)\b/i;
 const outsideBrief = /\b(?:apocalypse|doomsday|nightmare|end of the world|extinction|their own existence|suicid\w*|self[- ]harm|SNL|late[- ]night show|celebrity|risk appetite|wall street (?:bets|is betting))\b/i;
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—' };
 
@@ -79,6 +80,7 @@ function prepare(article, feed, cutoff) {
   // the wrong forecast question. Recheck saved stories under this rule too.
   const topic = article.insight ? article.topic : topics.find(([, pattern]) => pattern.test(title))?.[0];
   if (!topics.some(([id]) => id === topic)) return null;
+  if (personnel.test(title) && topic !== 'oversight') return null;
   // Keep an unknown publication hour unknown, especially across time zones.
   const publishedAt = /^\d{4}-\d{2}-\d{2}$/.test(article.publishedAt) ? article.publishedAt : new Date(published).toISOString();
   return { title, url, author: authors.join(', '), publisher: feed.name, publishedAt, topic,

@@ -67,3 +67,14 @@ test('stories connect to forecast questions and definitions without changing quo
   assert.match(list.markup,/What does “AI agent” mean/);
   assert.equal(readingList().related,'');
 });
+
+test('plain-language notes lead each New York news day without displacing newer days', () => {
+  const story = seeds[0];
+  const list = readingList({articles:[
+    {...story,title:'Late headline',publishedAt:'2026-12-22T03:30:00Z',insight:undefined},
+    {...story,title:'Next morning',publishedAt:'2026-12-22T13:00:00Z',insight:undefined},
+    {...story,title:'Reviewed headline',publishedAt:'2026-12-21'},
+  ]});
+  assert.ok(list.markup.indexOf('Next morning') < list.markup.indexOf('Reviewed headline'));
+  assert.ok(list.markup.indexOf('Reviewed headline') < list.markup.indexOf('Late headline'));
+});

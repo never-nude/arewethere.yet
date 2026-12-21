@@ -91,6 +91,7 @@ test('headline topics need a direct link to the evidence and saved links also ge
   const items = [story({title:'AI agents try to preserve their own existence while testing chips'}),
     story({title:'A new executive starts Monday',more:'<category>AI safety</category>'}),
     story({title:'The risk appetite of AI investors'}),
+    story({title:'AI employee leaves a company for another job'}),
     story({title:'Researchers test AI safety',url:'https://techcrunch.com/safety/'})];
   const previous = {articles:[{publisher:'TechCrunch',author:'Sarah Perez',publishedAt:now.toISOString(),
     title:'Celebrity AI models',url:'https://techcrunch.com/old/',topic:'ability'}]};

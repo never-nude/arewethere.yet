@@ -49,10 +49,21 @@ function explainHeadline(headline) {
   return '<details class="headline-terms"><summary>' + label + '</summary><dl>' + entries + '</dl></details>';
 }
 
+const localDay = new Intl.DateTimeFormat('sv-SE', {year:'numeric',month:'2-digit',day:'2-digit',timeZone:'America/New_York'});
+function dayKey(story) {
+  const time = Date.parse(story?.publishedAt);
+  if (!Number.isFinite(time)) return '';
+  return story.publishedAt.length === 10 ? story.publishedAt : localDay.format(time);
+}
+
 export function readingList(reporting) {
   const valid = [];
   const articles = [];
-  for (const story of reporting?.articles ?? []) {
+  // Readers see the latest New York day first. Within a day, lead with
+  // explanatory notes while retaining the original order of other links.
+  const ordered = [...(reporting?.articles ?? [])].filter(Boolean).sort((a,b) =>
+    dayKey(b).localeCompare(dayKey(a)) || Number(Boolean(b.insight)) - Number(Boolean(a.insight)));
+  for (const story of ordered) {
     if (!Object.hasOwn(questions, story.topic) || !story.author || !story.title || !story.publisher ||
         !Number.isFinite(Date.parse(story.publishedAt))) continue;
     let link;
@@ -70,8 +81,7 @@ export function readingList(reporting) {
   }
   const live = reporting?.sources?.filter(source => source.status === 'live').length ?? 0;
   const now = Date.parse(reporting?.checkedAt);
-  const today = Number.isFinite(now) ? valid.filter(s => (s.publishedAt.length === 10 ? dateOnly : date)
-    .format(Date.parse(s.publishedAt)) === date.format(now)).length : 0;
+  const today = Number.isFinite(now) ? valid.filter(s => dayKey(s) === localDay.format(now)).length : 0;
   let status = 'Selected reporting from recent days.';
   if (Number.isFinite(Date.parse(reporting?.checkedAt))) {
     const sources = reporting.sources?.length ?? 0;
