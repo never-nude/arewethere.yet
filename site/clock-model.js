@@ -563,6 +563,7 @@ export function buildClock(feed, now = Date.now()) {
   return {
     arrived,
     forecast: buildForecast(arrival, arrived, horizonYear, nowYear),
+    checkedAt: Number.isFinite(Date.parse(assessment.validatedAt)) ? assessment.validatedAt : assessment.checkpointAt,
     edition: Number.isFinite(Date.parse(assessment.checkpointAt)) ? assessment.checkpointAt : null,
     lead: ladder ? buildLead(ladder) : null,
     taskResults: taskResults(series, assessment),

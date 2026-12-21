@@ -68,6 +68,8 @@ function publishForecast(html, page, feed) {
     const stories = readingList(feed.reporting);
     html = replaceSlot(html, 'reading-count', stories.label);
     html = replaceSlot(html, 'reading-list', stories.markup);
+    html = replaceSlot(html, 'forecast-stories', stories.related);
+    if (!stories.related) html = html.replace('id="forecast-context"', 'id="forecast-context" hidden');
     html = replaceSlot(html, 'report-date', htmlText(brief.date));
     html = replaceSlot(html, 'report-headline', htmlText(brief.headline));
     html = replaceSlot(html, 'comparison', htmlText(brief.comparison));
@@ -88,8 +90,10 @@ function publishForecast(html, page, feed) {
     html = replaceSlot(html, 'published-forecast', htmlText(summary));
   }
   const edition = assessment.checkpointAt;
-  html = replaceSlot(html, 'edition-time', 'Last update <time datetime="' + htmlText(edition) + '">' +
-    editionTime.format(new Date(edition)) + '</time>');
+  const checkedAt = page === 'index.html' ? assessment.validatedAt || edition : edition;
+  const label = page === 'index.html' ? 'Last checked ' : 'Edition ';
+  html = replaceSlot(html, 'edition-time', label + '<time datetime="' + htmlText(checkedAt) +
+    '" data-checkpoint="' + htmlText(edition) + '">' + editionTime.format(new Date(checkedAt)) + '</time>');
 
   const jsonUrl = origin + 'data/observatory.json';
   const modified = [assessment.validatedAt || edition, bulletin?.issuedAt].filter(Boolean).sort().at(-1);

@@ -57,3 +57,13 @@ test('paired results require matching dates and systems, including when reviewin
   assert.equal(reviewedResults([puzzles.standard,{...puzzles.adapter,system:'another'}]).puzzles,undefined);
   assert.equal(reviewedResults([puzzles.standard,{...puzzles.adapter,referenceOn:'2025-01-01'}]).puzzles,undefined);
 });
+
+test('stories connect to forecast questions and definitions without changing quoted headlines', () => {
+  const item = {...seeds[0],title:'What could an AI agent do?',topic:'work'};
+  const list = readingList({articles:[item,{...item,topic:'ability',url:'https://example.com/'}]});
+  assert.ok(list.related.includes(item.author) && list.related.includes(item.url));
+  assert.doesNotMatch(list.related,/example.com/);
+  assert.match(list.markup,/What could an AI agent do[?]<\/a>/);
+  assert.match(list.markup,/What does “AI agent” mean/);
+  assert.equal(readingList().related,'');
+});

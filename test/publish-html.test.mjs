@@ -41,7 +41,9 @@ test('both published headers and metadata reflect a verified bulletin for this c
       assert.match(body, /Scenario range 2040–2095/);
       assert.match(body, /extends beyond 2100/);
     }
-    assert.ok(body.includes('<time datetime="' + checkpointAt + '">Nov 25, 2026, 9:30 AM EST</time>'));
+    assert.ok(body.includes('data-checkpoint="' + checkpointAt + '"'));
+    if (page === 'index.html') assert.match(body,/Last checked <time .*?>Nov 25, 2026, 9:37 AM EST<\/time>/);
+    else assert.match(body,/Edition <time .*?>Nov 25, 2026, 9:30 AM EST<\/time>/);
     for (const attr of ['name="description"', 'property="og:description"'])
       assert.equal(html.includes('<meta ' + attr + ' content="Singularity reference year 2062.'), page !== 'index.html');
     const data = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);

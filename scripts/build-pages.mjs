@@ -218,7 +218,7 @@ for (const row of bundled) {
 if (legacyBytes) await writeFile(new URL('data/legacy-v1.json', target), legacyBytes);
 await writeFile(new URL(firstResourceUrl, target), JSON.stringify(firstResources));
 await writeFile(new URL('data/observatory.json', target), JSON.stringify(feed));
-console.log('Journalism:', feed.reporting.articles.length, 'articles.', feed.reporting.sources.map(row => row.name + ' ' + row.status).join(', '));
+console.log('Journalism:', feed.reporting.articles.length, 'articles.', feed.reporting.sources.map(row => row.name + ' ' + row.status + ' (' + row.matches + ')').join(', '));
 await publishHtml(target, feed);
 await writeFile(new URL('data/signals.json', target), JSON.stringify(record.signals));
 const publicCompanion = {...record.companion};

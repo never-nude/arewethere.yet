@@ -1,4 +1,7 @@
 export const entries = [
+  ['AI chip|AI chips|computer chip|computer chips|chip|chips', 'Computer chip', 'A small part inside a computer that can carry out calculations. Some chips are designed to do many calculations for AI at the same time.'],
+  ['chatbot|chatbots', 'Chatbot', 'Software that answers questions in a conversation. A chatbot can give a fluent answer even when it gets a fact wrong.'],
+  ['deepfake|deepfakes', 'Deepfake', 'A picture, video or recording altered or made by AI to make it seem that someone said or did something.'],
   ['perplexity', 'Perplexity', 'A measure of how surprised an AI is by the next word or part of a word in a passage. A lower number means the text was easier for it to predict.'],
   ['byline|bylines', 'Byline', 'The name of the journalist who wrote the article.'],
   ['AI lab|AI labs|frontier labs', 'AI research lab', 'A team or organization that develops and tests AI systems.'],

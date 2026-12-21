@@ -17,7 +17,7 @@
   max-width: 46ch;
   margin-top: 12px;
   color: var(--haze);
-  font-size: 15px;
+  font-size: 1.0625rem;
   line-height: 1.45;
 }
 .home-countdown {
@@ -49,11 +49,11 @@
   display: block;
   margin-top: 3px;
   color: var(--haze);
-  font-size: 13px;
+  font-size: 1rem;
   overflow-wrap: anywhere;
 }
-.home-clock-note { color: var(--mist); font-size: 13px; line-height: 1.45; }
-.home-guide-links, .home-section-link { margin-top: 10px; font-size: 15px; }
+.home-clock-note { color: var(--mist); font-size: 1rem; line-height: 1.45; }
+.home-guide-links, .home-section-link { margin-top: 10px; font-size: 1.0625rem; }
 .home-guide-links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .home-guide-links a,
 .home-section-link a,
@@ -80,15 +80,15 @@
 @container (max-width: 420px) {
   .home-time-parts > span { padding-inline: 3px; }
   .home-time-parts > span:last-child { padding-inline-end: 0; }
-  :root:not(:lang(en)) .home-time-parts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 0; }
-  :root:not(:lang(en)) .home-time-parts > span:nth-child(4) { border: 0; padding-inline-start: 0; }
+  .home-time-parts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 0; }
+  .home-time-parts > span:nth-child(4) { border: 0; padding-inline-start: 0; }
 }
 @container (max-width: 335px) {
   .home-time-parts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 0; }
   .home-time-parts > span:nth-child(4) { border: 0; padding-inline-start: 0; }
 }
 
-.home-guide-links { margin-top: 20px; gap: 2px 20px; font-size: 16px; }
+.home-guide-links { margin-top: 20px; gap: 2px 20px; font-size: 1.0625rem; }
 .homepage .home-guide-links a, .home-reason a {
   min-height: 44px; display: inline-flex; align-items: center;
   color: var(--lavender); font-weight: 520; text-decoration-color: #8172ab;
@@ -96,7 +96,7 @@
 .homepage .forecast { display: flex; flex-direction: column; margin-top: 20px; position: relative; direction: ltr; }
 .homepage .home-primary, .homepage .also {
   margin: 0; position: relative; display: flex; flex-wrap: wrap; align-items: baseline;
-  gap: .1em .6em; font-size: 16px; line-height: 1.35; color: var(--haze);
+  gap: .1em .6em; font-size: 1.0625rem; line-height: 1.35; color: var(--haze);
 }
 .homepage .forecast .big, .homepage .forecast .big[data-kind], .homepage .also b {
   margin: 0; font-size: clamp(27px, 3.2vw, 39px); line-height: 1.15;
@@ -108,7 +108,7 @@
 .homepage .also b { color: var(--teal); }
 .homepage .also { order: 3; }
 .home-axis { order: 2; position: relative; height: 2px; background: #71668d; margin: 32px 0 28px; }
-.home-axis span { position: absolute; top: 4px; font-size: 14px; color: var(--mist); font-variant-numeric: tabular-nums; }
+.home-axis span { position: absolute; top: 4px; font-size: 1rem; color: var(--mist); font-variant-numeric: tabular-nums; }
 #axis-end { right: 0; }
 .home-axis::before { content: ''; position: absolute; inset: -4px 0; border-right: 1px solid #a998d2; background: repeating-linear-gradient(to right,#a998d2 0 1px,transparent 1px var(--decade, 13.5%)); }
 .home-primary::after, .homepage .also::after {
@@ -122,16 +122,16 @@
 .homepage .also::before { bottom: calc(100% + 8px); border-color: var(--teal); }
 .homepage .also::after { bottom: calc(100% + 23px); border-radius: 2px; background: var(--teal); box-shadow: 0 0 0 4px var(--night), 0 0 0 0 transparent; }
 .home-axis[hidden] ~ *::before, .home-axis[hidden] ~ *::after { display: none; }
-.homepage .home-range { max-width: none; margin-block: 14px; font-size: 16px; }
+.homepage .home-range { max-width: none; margin-block: 14px; font-size: 1.0625rem; }
 .homepage .hero-side details { margin: 0; padding: 0; border-block-start: 1px solid var(--edge); max-width: none; }
 .homepage summary { cursor: pointer; min-height: 44px; }
-.homepage .hero-side summary { padding: 10px 0; font-size: 16px; color: var(--chalk); font-weight: 540; }
+.homepage .hero-side summary { padding: 10px 0; font-size: 1.0625rem; color: var(--chalk); font-weight: 540; }
 .homepage summary::marker { color: var(--lavender); }
-.home-reason p, .home-reason a, .homepage .home-clock-note { color: var(--haze); font-size: 16px; line-height: 1.55; }
+.home-reason p, .home-reason a, .homepage .home-clock-note { color: var(--haze); font-size: 1.0625rem; line-height: 1.55; }
 .homepage .home-clock-note { margin-bottom: 12px; }
 .home-update {
   grid-column: 1/-1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 0 1em; border-block: 1px solid var(--edge); padding: 8px 0; color: var(--haze); font-size: 15px;
+  gap: 0 1em; border-block: 1px solid var(--edge); padding: 8px 0; color: var(--haze); font-size: 1.0625rem;
 }
 .homepage .stamp { color: var(--haze); margin: 0; align-items: center; display: block; padding-block: 7px; }
 .homepage .stamp::before { content: ''; display: inline-block; vertical-align: .1em; margin-right: 10px; height: 8px; width: 8px; border-radius: 50%; background: var(--mist); }
@@ -149,7 +149,7 @@
 .review-columns h3 { font-size: clamp(22px, 2.2vw, 30px); letter-spacing: -.025em; margin: 0 0 8px; font-weight: 600; }
 .review-columns p { color: var(--haze); max-width: 34em; }
 .review-columns b { color: var(--chalk); }
-.review-columns p + p { margin-top: 12px; color: var(--mist); font-size: 15px; }
+.review-columns p + p { margin-top: 12px; color: var(--mist); font-size: 1.0625rem; }
 .review-columns a { color: var(--chalk); display: inline-block; padding-block: 8px; }
 @media (forced-colors: active) {
   .home-axis { border-top: 2px solid CanvasText; }
@@ -282,3 +282,12 @@
 .story-list .byline, .reading-status { color: var(--mist); font-size: 1.0625rem; }
 .story-list .insight { margin-top: 12px; font-size: 1.125rem; color: var(--haze); max-width: 68ch; }
 .story-list .insight a { color: var(--lavender); }
+
+.headline-terms { max-width: 62ch; font-size: 1.0625rem; }
+.headline-terms summary { cursor: pointer; padding: 12px 0; color: var(--lavender); }
+.headline-terms dt { font-weight: 600; }
+.headline-terms dd { margin: 0 0 12px; color: var(--haze); }
+#forecast-stories ul { list-style: none; margin: 16px 0; padding: 0; }
+#forecast-stories li { padding: 16px 0; border-top: 1px solid var(--rule); font-size: 1.125rem; }
+#forecast-stories li p { margin: 10px 0 2px; color: var(--mist); }
+#forecast-stories a { display: inline-block; color: var(--lavender); text-decoration: underline; }

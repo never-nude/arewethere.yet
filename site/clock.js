@@ -31,7 +31,8 @@ const numberWords = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 
 let afterEdition;
 let loading = false, failed = false, currentKey = null;
-const publishedAt = byId('stamp')?.querySelector('time')?.dateTime;
+const stampTime = byId('stamp')?.querySelector('time');
+const publishedAt = stampTime?.dataset.checkpoint ?? stampTime?.dateTime;
 let view = null, chart = null, tip = null, current = null;
 let firstDraw = true, ladderSeen = false, drawnWidth = 0, loadedAt = 0, timer = 0;
 let turned = whatIfStart(), asked = null, gauge = null;
@@ -314,8 +315,9 @@ function renderStamp() {
   if (!view) return;
   const stamp = byId('stamp');
   const {pending, late, due, next} = refreshPlan(view.edition, Date.now(), failed);
-  const last = el('time', '', 'Last update ' + editionTime.format(Date.parse(view.edition)));
-  last.dateTime = view.edition;
+  const last = el('time', '', 'Last checked ' + editionTime.format(Date.parse(view.checkedAt)));
+  last.dateTime = view.checkedAt;
+  last.dataset.checkpoint = view.edition;
   const message = failed ? 'Update unavailable. Retrying automatically.'
     : late ? 'The ' + checkTime.format(due) + ' update is delayed. Checking again automatically.'
     : pending ? 'Waiting for the ' + checkTime.format(due) + ' update.'

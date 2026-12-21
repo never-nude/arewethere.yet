@@ -9,7 +9,8 @@ const feeds = [
   },
   {
     name: 'WIRED', domain: 'wired.com', url: 'https://www.wired.com/feed/tag/ai/latest/rss',
-    writers: ['Will Knight', 'Joel Khalili', 'Miles Klee', 'Reece Rogers', 'Molly Taft', 'Steven Levy', 'Lauren Goode', 'Paresh Dave'],
+    writers: ['Will Knight', 'Joel Khalili', 'Miles Klee', 'Reece Rogers', 'Molly Taft', 'Steven Levy', 'Lauren Goode', 'Paresh Dave',
+      'Caroline Haskins', 'Matt Burgess', 'Lily Hay Newman'],
   },
   {
     name: 'MIT Technology Review', domain: 'technologyreview.com', url: 'https://www.technologyreview.com/topic/artificial-intelligence/feed/',
@@ -18,7 +19,8 @@ const feeds = [
       'Mat Honan', 'Niall Firth', 'Amy Nordrum'],
   },
   {
-    name: 'TechCrunch', domain: 'techcrunch.com', url: 'https://techcrunch.com/feed/',
+    name: 'TechCrunch', domain: 'techcrunch.com', url: 'https://techcrunch.com/category/artificial-intelligence/feed/',
+    fallback: 'https://techcrunch.com/feed/',
     writers: ['Connie Loizos', 'Kirsten Korosec', 'Sarah Perez', 'Zack Whittaker', 'Julie Bort', 'Russell Brandom', 'Tim De Chant',
       'Aisha Malik', 'Amanda Silberling', 'Rebecca Bellan', 'Tim Fernholz', 'Lucas Ropek', 'Aditya Mehta', 'Anna Heim',
       'Anthony Ha', 'Ivan Mehta', 'Jagmeet Singh', 'Kate Park', 'Lauren Forristal', 'Ram Iyer'],
@@ -69,7 +71,8 @@ function prepare(article, feed, cutoff) {
   const authors = article.author.replaceAll('’', "'").split(/,\s*|\s+(?:and|&)\s+/i)
     .map(name => feed.writers.find(writer => writer.toLowerCase() === name.trim().toLowerCase()));
   if (!authors.every(Boolean)) return null;
-  const topic = article.topic ?? topics.find(([, pattern]) => pattern.test(title))?.[0];
+  const topic = article.topic ?? topics.find(([, pattern]) => pattern.test(title))?.[0] ??
+    topics.find(([, pattern]) => pattern.test(article.tags || ''))?.[0];
   if (!topics.some(([id]) => id === topic)) return null;
   // Keep an unknown publication hour unknown, especially across time zones.
   const publishedAt = /^\d{4}-\d{2}-\d{2}$/.test(article.publishedAt) ? article.publishedAt : new Date(published).toISOString();
@@ -78,7 +81,10 @@ function prepare(article, feed, cutoff) {
 }
 
 async function readFeed(feed, fetcher, cutoff) {
-  const response = await fetcher(feed.url, { signal: AbortSignal.timeout(5000) });
+  const response = await fetcher(feed.url, {
+    signal: AbortSignal.timeout(5000),
+    headers: {'User-Agent':'SingularityWatch/1.0 (+https://arewethereyet.now/)', Accept:'application/rss+xml, application/xml, text/xml'},
+  });
   if (!response.ok) throw new Error('Feed unavailable');
   // Discard article bodies before reading fields so embedded markup cannot supply a byline or link.
   const xml = (await response.text()).replace(/<(description|content:encoded|content|summary)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
@@ -91,7 +97,7 @@ async function readFeed(feed, fetcher, cutoff) {
     const creators = fields(item, 'dc:creator');
     const links = [...fields(item, 'feedburner:origLink'), ...fields(item, 'link'), ...fields(item, 'guid')];
     const article = prepare({
-      title, url: links.find(link => canonical(link, feed)),
+      title, tags, url: links.find(link => canonical(link, feed)),
       author: (creators.length ? creators : fields(item, 'author')).join(', '),
       publishedAt: fields(item, 'pubDate')[0] ?? fields(item, 'dc:date')[0],
     }, feed, cutoff);
@@ -102,9 +108,17 @@ async function readFeed(feed, fetcher, cutoff) {
 
 export async function collectReporting({ now = new Date(), previous, fetcher = fetch } = {}) {
   const cutoff = now.getTime();
-  const results = await Promise.allSettled(feeds.map(feed => readFeed(feed, fetcher, cutoff)));
+  const results = await Promise.allSettled(feeds.map(async feed => {
+    try {
+      return await readFeed(feed, fetcher, cutoff);
+    } catch (error) {
+      if (!feed.fallback) throw error;
+      return readFeed({...feed, url:feed.fallback}, fetcher, cutoff);
+    }
+  }));
   const sources = feeds.map(({ name }, index) => ({
     name, status: results[index].status === 'fulfilled' ? 'live' : 'unavailable',
+    matches: results[index].value?.length ?? 0,
   }));
   // Reviewed stories take priority. Recheck the dates and authors of saved stories during an outage.
   const articles = [];

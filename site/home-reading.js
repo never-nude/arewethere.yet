@@ -43,11 +43,13 @@ export function dailyBrief(view, outlook) {
     year === previous ? 'The AI forecast is steady.' :
     year < previous ? 'The AI forecast moved earlier.' : 'The AI forecast moved later.';
   const comparison = view.arrived ? '' : !known ? 'The exact timing remains uncertain.' :
-    year === previous ? 'Our main estimate is the same as it was at the last check.' :
+    year === previous ? (row?.change?.includes('scenario range changed')
+      ? 'Our main estimate is the same, but the range of possible dates has changed.' :
+        'Our main estimate is the same as it was at the last check.') :
       'Our main estimate moved from ' + previous + ' to ' + year + '. Dates this far out are uncertain.';
   const example = view.work?.find(row => row.id === 'service-issues-resolved');
   return {
-    date:reportDate.format(Date.parse(view.edition)), headline, comparison,
+    date:reportDate.format(Date.parse(view.checkedAt ?? view.edition)), headline, comparison,
     example:example && {
       improvement:example.say[1], rows:example.rows, year:example.year, url:example.url,
     },

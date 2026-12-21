@@ -27,7 +27,7 @@ test('RSS checks all four sources with timeouts, handles escaped bylines, and re
     if (url.includes('wired.com')) return rss([story({author: 'Will Knight', url: 'https://www.wired.com/story/regulation/', title: 'AI safety safeguards'})]);
     throw new Error('Offline');
   }});
-  assert.equal(seen.size, 4);
+  assert.equal(seen.size, 5);
   assert.equal(result.sources.filter(s => s.status === 'live').length, 3);
   assert.equal(result.articles.length, 3);
   assert.deepEqual(result.articles.find(s => s.topic === 'research'), {
@@ -72,4 +72,17 @@ test('an RSS duplicate keeps the reviewed explanation', async () => {
   const stories = result.articles.filter(row => row.url === seed.url);
   assert.equal(stories.length, 1);
   assert.equal(stories[0].insight, seed.insight);
+});
+
+test('the general TechCrunch feed backs up the AI section and still enforces the byline filter', async () => {
+  const calls = [];
+  const result = await collectReporting({now,fetcher:async url => {
+    if (!url.startsWith('https://techcrunch.com/')) return rss([]);
+    calls.push(url);
+    if (url.includes('artificial-intelligence')) return new Response('Service unavailable', {status:503});
+    return rss([story(),story({author:'Staff', title:'AI regulation'})]);
+  }});
+  assert.equal(calls.length,2);
+  assert.equal(result.articles.length,1);
+  assert.equal(result.sources.find(s=>s.name==='TechCrunch').matches,1);
 });
