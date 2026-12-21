@@ -36,10 +36,10 @@ const period = (v) =>
   v && Number.isFinite(Date.parse(v)) ? month.format(Date.parse(v)) : 'Not reliably estimable';
 const labels = { agi: 'AGI', rsi: 'RSI', asi: 'ASI', singularity: 'Singularity' };
 const summaries = {
-  agi: 'Skilled-human performance on unfamiliar work',
-  rsi: 'AI repeatedly helps build a better successor',
-  asi: 'Broad performance above leading experts',
-  singularity: 'Sustained acceleration driven by AI research',
+  agi: 'Can one AI handle unfamiliar work across many fields as reliably as a skilled person?',
+  rsi: 'Can AI help build a better AI that can then do the same?',
+  asi: 'Can one AI consistently outperform top experts in many fields?',
+  singularity: 'Does AI keep speeding up discoveries beyond the lab?',
 };
 const singularitySequence = 'A singularity depends on self-reinforcing research changing the wider pace of progress, so its estimated year can precede broad superiority to experts.';
 const main = byId('main');
@@ -128,20 +128,31 @@ function register(a) {
     controls = el('div', null, 'obs-filter'),
     q = el('input'),
     pick = el('select');
+  // A scheduled edition can arrive while someone is typing.
+  const oldSearch = root.querySelector('input[type="search"]');
+  const oldTopic = root.querySelector('select');
+  const wasSearching = oldSearch && oldSearch === document.activeElement;
+  const wasPicking = oldTopic && oldTopic === document.activeElement;
   q.type = 'search';
-  q.placeholder = 'System, organization or source';
-  const qLabel = el('label', 'Search observations'),
+  q.value = oldSearch?.value ?? '';
+  q.placeholder = 'Try OpenAI or METR';
+  const qLabel = el('label', 'Search the evidence'),
     catLabel = el('label', 'Topic');
   qLabel.append(q);
   catLabel.append(pick);
   controls.append(qLabel, catLabel);
   pick.add(new Option('All topics', ''));
   for (const x of a.topicCoverage) pick.add(new Option(x.label, x.id));
+  if (oldTopic && a.topicCoverage.some(x => x.id === oldTopic.value)) pick.value = oldTopic.value;
   const count = el('p', null, 'obs-small'),
     body = el('div'),
     prev = el('button', 'Previous', 'obs-action'),
     next = el('button', 'Next', 'obs-action');
   prev.type = next.type = 'button';
+  prev.setAttribute('aria-label', 'Previous evidence results');
+  next.setAttribute('aria-label', 'Next evidence results');
+  count.setAttribute('role', 'status');
+  count.setAttribute('aria-atomic', 'true');
   const catalog = details(
     'Coverage by topic',
     list(a.topicCoverage.map((x) => x.label + ' · ' + x.status + ' (' + x.observationIds.length + ' records)')),
@@ -179,8 +190,10 @@ function register(a) {
       : 'No matching observations in this edition.';
     body.replaceChildren(...filtered.slice(start, start + 8).map((o) => details(rowTitle(o), observationBody(o))));
     if (pick.value === 'data-centers' && priorCategory && !query) body.append(crossReference());
+    const active = document.activeElement;
     prev.disabled = !page;
     next.disabled = start + 8 >= filtered.length;
+    if (active === prev || active === next) body.querySelector('summary')?.focus();
   }
   q.oninput = pick.onchange = () => {
     page = 0;
@@ -195,6 +208,10 @@ function register(a) {
     show();
   };
   show();
+  if (wasSearching) {
+    q.setSelectionRange(oldSearch.selectionStart, oldSearch.selectionEnd);
+    q.focus({preventScroll: true});
+  } else if (wasPicking) pick.focus({preventScroll: true});
 }
 function spanYears(years) {
   return years === 0 ? 'This year' : 'About ' + years + (years === 1 ? ' year' : ' years');
@@ -211,7 +228,7 @@ function scenarioSummary(m, f) {
   name.append(heading, el('p', summaries[m.id]));
   const timing = el('div', null, 'obs-arrival-time');
   timing.append(
-    el('span', f.status === 'Scenario estimate' ? 'Reference scenario' : f.status, 'obs-arrival-kicker'),
+    el('span', f.status === 'Scenario estimate' ? 'Main estimate' : f.status, 'obs-arrival-kicker'),
     el('strong', f.status === 'Observed' ? 'Confirmed ' + f.centralYear : scenarioYear(f.centralYear, f.horizonYear)),
     el('span', f.status === 'Observed' ? 'Independently demonstrated' : f.timingStatus === 'Reference year passed' ? 'Reference year passed' :
       Number.isFinite(f.yearsRemaining) ? spanYears(f.yearsRemaining) + ' from this edition' : 'Outside the model horizon'),
@@ -221,7 +238,7 @@ function scenarioSummary(m, f) {
   progress.append(el('p', f.progress.summary));
   const score = Number.isFinite(m.score) ? ' · score ' + m.score + '/100' : '';
   progress.append(small(m.coverage.assessed === 0
-    ? 'Evidence score pending · 0 of ' + m.coverage.total + ' criteria independently assessed'
+    ? 'Awaiting independent review of all ' + m.coverage.total + ' requirements.'
     : m.coverage.met + ' of ' + m.coverage.total + ' criteria met · ' + m.coverage.assessed + ' assessed' + score));
   if (!dashboard) progress.append(link('Evidence and timing assumptions', './dashboard.html#arrival-' + m.id));
   row.append(name, timing, progress);
@@ -413,8 +430,8 @@ function renderMilestones(a) {
   const ordered = chronologicalMilestones(a.milestones, arrivalOutlook, a.forecasts);
   const container = byId('assessment-list');
   byId('arrival-intro').textContent = arrivalOutlook
-    ? 'The reference year shows when a milestone could arrive under the model’s main assumptions. The range spans the dated scenarios. A milestone could also remain out of reach.'
-    : 'This edition records which criteria were independently assessed. It predates the scenario estimates. An unresolved criterion leaves the evidence score open.';
+    ? 'Each year is an estimate unless marked confirmed. The range shows how much the date changes under different assumptions. Some milestones may never happen.'
+    : 'This older edition shows which requirements had independent reviews. There were no date estimates for different scenarios yet.';
   if (!dashboard) byId('arrival-intro').textContent = arrivalOutlook
     ? 'Select a milestone to explore its evidence. The milestones are ordered by reference year. ' + singularitySequence
     : 'Select a milestone to explore its evidence. This edition predates the scenario forecasts.';
@@ -487,7 +504,7 @@ function renderMilestones(a) {
       }
       inside.append(ul);
       if (estimate) inside.append(link('Inspect the timing assumptions', '#arrival-' + id));
-      const disclosure = details('Definition, evidence and scoring', inside);
+      const disclosure = details('How we assess ' + (id === 'singularity' ? 'the singularity' : shortNames[id].toLowerCase()), inside);
       disclosure.open = id === 'singularity';
       box.append(disclosure);
       return box;
@@ -959,29 +976,34 @@ function showChanges(a) {
 function archive(a) {
   const rows = [...(manifest.commissioning ? [manifest.commissioning] : []), ...manifest.archive].reverse(),
     root = byId('archive');
-  const items = el('ul');
+  const items = el('ul'), earlier = el('ul');
   for (const r of rows) {
     const u = new URL('./dashboard.html', location.href);
     u.searchParams.set('assessment', r.checkpointAt);
     u.hash = 'milestone-progress';
     const item = el('li');
+    const record = link('Source record', new URL(r.url, base));
+    record.setAttribute('aria-label', 'Source record for ' + time(r.checkpointAt));
     item.append(
       link(editionLabel(r) + ' · ' + time(r.checkpointAt), u),
       ' · ',
-      link('Source record', new URL(r.url, base)),
+      record,
     );
-    items.append(item);
+    // Keep the newest editions easy to reach without hundreds of Tab stops.
+    (items.childElementCount < 8 ? items : earlier).append(item);
   }
   root.replaceChildren(
     el(
       'p',
       manifest.archive.length +
-        ' official recalibration' +
+        ' official edition' +
         (manifest.archive.length === 1 ? '' : 's') +
-        ' archived. Each record retains its inputs, method, forecasts and field.',
+        ' saved. Each record includes the original data and forecasts.',
     ),
     items,
   );
+  if (earlier.children.length) root.append(details(earlier.children.length +
+    (earlier.children.length === 1 ? ' earlier edition' : ' earlier editions'), earlier));
   if (manifest.legacy)
     root.append(
       details(
@@ -1017,7 +1039,7 @@ function methodology(a) {
     ),
     el(
       'p',
-      'The Launch test is the first official measurement, taken on demand. The schedule expanded on November 25 to four daily checks at midnight, 6 a.m., 9:30 a.m. and 4 p.m. Eastern. Delayed verification keeps the previous edition visible. Measurements, publication dates and retrieval times can differ. Archive records retain those distinctions.',
+      'The Launch test is the first official measurement, taken on demand. The Watch switched from four checks a day to hourly checks on December 21, 2026. Delayed verification keeps the previous edition visible. Measurements, publication dates and retrieval times can differ. Archive records retain those distinctions.',
     ),
     small('Milestone method ' + a.methodologyVersion + ' · milestone forecast model ' + a.modelVersion +
       (a.indicatorForecastVersion ? ' · benchmark forecast model ' + a.indicatorForecastVersion : '') +
@@ -1034,26 +1056,20 @@ function methodology(a) {
 }
 function metadata() {
   const window = checkpointWindow(selectedArchive ? assessment.checkpointAt : new Date());
-  byId('next-check').textContent = 'Next scheduled · ' + time(window.next);
-  if (!assessment) return;
+  if (!assessment) {
+    byId('next-check').textContent = 'Next check · ' + time(window.next);
+    return;
+  }
   const historic = selectedArchive ? 'Archived · ' : '';
   const baseText = editionLabel(assessment) + ' · ';
   const stale = Date.parse(assessment.checkpointAt) < Date.parse(window.previous) && !selectedArchive;
-  byId('edition').textContent =
-    historic +
-    baseText +
-    time(assessment.checkpointAt) +
-    (stale ? ' · Awaiting a newer validated assessment' : '');
-  if (!dashboard && !selectedArchive) {
-    const shortLabel = editionLabel(assessment) === 'Scheduled assessment' ? 'Updated' : editionLabel(assessment);
-    byId('edition').textContent = shortLabel + ' ' + briefTime.format(new Date(assessment.checkpointAt)) +
-      (stale ? ' · Awaiting a newer validated assessment' : '');
-    byId('next-check').textContent = 'Four checks daily · Next ' + briefTime.format(new Date(window.next));
-    return;
-  }
-  byId('next-check').textContent =
-    (selectedArchive ? 'Schedule at publication · ' : '') +
-    'Previous scheduled slot · ' + time(window.previous) + ' · Next · ' + time(window.next);
+  const edition = historic + baseText + time(assessment.checkpointAt) +
+    (stale ? ' · Waiting for the next verified update' : '');
+  // Repeated checks of an unchanged edition should stay silent in a screen reader.
+  if (byId('edition').textContent !== edition) byId('edition').textContent = edition;
+  byId('next-check').textContent = selectedArchive
+    ? 'Next scheduled check at the time · ' + time(window.next)
+    : 'Hourly updates · Next check ' + briefTime.format(new Date(window.next));
 }
 function linkedSection() {
   let id;
@@ -1089,6 +1105,11 @@ function linkedSection() {
       if (d) d.open = true;
     }
     if (dest !== id) history.replaceState(null, '', '#' + dest);
+    // The next Tab should continue inside the requested section.
+    if (t.matches('section, article')) {
+      t.tabIndex = -1;
+      t.focus({preventScroll: true});
+    }
     t.scrollIntoView({ behavior: 'instant' });
   } else if (
     !dashboard &&
@@ -1209,7 +1230,6 @@ metadata();
 refresh();
 window.setInterval(() => {
   if (!document.hidden) {
-    metadata();
     refresh();
   }
 }, 60000);

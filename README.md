@@ -1,6 +1,8 @@
 # Singularity Watch
 
-[At a glance](https://arewethereyet.now/) opens with the published singularity reference year, the sustained-acceleration scenario, the scenario range and the edition time. The live countdown uses the reference year. The front page follows the forecast with measured task duration, the four milestones, an interactive scenario simulator, model scores and studies of AI at work. The simulator shows the reader’s scenario beside the published reference.
+[At a glance](https://arewethereyet.now/) gives a short, dated update, explains the singularity and illustrates one workplace study. Readers can open reporting, the forecast and countdown, charts or a searchable glossary. The public report remains readable without JavaScript. Open tabs keep the last valid edition and retry after an outage.
+
+The reading list checks publisher feeds on every hourly run. It keeps recent attributed links, including reviewed examples from `src/reading-list.json`. The article questions connect to specific areas of the dashboard. New articles cannot establish a milestone or change a forecast by themselves. Feed health and article dates are in the public assessment’s `reporting` field.
 
 The [full dashboard](https://arewethereyet.now/dashboard.html) contains the searchable rankings, model costs and company financing, milestone criteria, forecast calculations, three-dimensional field and assessment archive. The [methodology](site/observatory-methodology.md) explains the evidence rules and assumptions. The standalone [/clock](https://arewethereyet.now/clock) view shares the front page’s charts and scenario controls.
 
@@ -26,7 +28,7 @@ The WebGL field uses conceptual, fixed milestone anchors and evidence stages on 
 
 ## Publication and history
 
-Starting November 26, 2026, official recalibrations are scheduled four times every calendar day at **midnight, 6 a.m., 9:30 a.m. and 4 p.m. New York time**. The additional 6 a.m. edition joins the original three. The schedule follows local daylight saving time, including weekends and holidays. Discovery runs between checkpoints can stage source material. Only the official workflow can replace an existing edition. A push, ordinary manual build or duplicate execution republishes the same validated state. The first installation records a separately labeled commissioning baseline at the time it actually collected evidence.
+Starting December 21, 2026 at 12:47 p.m. New York time, official updates run **every hour at 47 minutes past**. UTC scheduling preserves elapsed hours through both daylight saving changes. The historical three- and four-check schedules remain in effect for their original archive windows. Discovery runs between checkpoints can stage source material. Only the official workflow can replace an existing edition. A push, ordinary manual build or duplicate execution republishes the same validated state. The first installation records a separately labeled commissioning baseline at the time it actually collected evidence.
 
 **Launch test** is the first official reading following commissioning. The owner requested an immediate collection for that edition. Its timestamp is the actual collection time, and its record links back to the commissioning baseline. Its monthly predictions have the same verification rules as later editions. A separately timestamped [first milestone outlook](https://arewethereyet.now/data/first-arrival-outlook.json) uses the frozen launch measurements and newly reviewed forecasting literature. Opening the original checkpoint reproduces the edition as readers first saw it. Subsequent official readings follow the daily schedule and archive their own four-milestone outlooks.
 

@@ -49,8 +49,9 @@ function frontier(points) {
 async function getBenchmark(fetcher, id, url, series, report) {
   const figure = await read(fetcher, url, "json");
   const rows = figure.panels[0].tables.find(table => table.name === "models").rows;
+  const asOf = report?.date ?? studyDate;
   const points = rows.filter(row =>
-    row.series === series && datePattern.test(row.released) &&
+    row.series === series && datePattern.test(row.released) && row.released <= asOf &&
     Number.isFinite(row.horizon_minutes) && row.horizon_minutes > 0
   ).map(row => ({
     date: row.released,
@@ -75,7 +76,7 @@ async function getBenchmark(fetcher, id, url, series, report) {
     high,
     history,
     observations,
-    asOf: report?.date ?? studyDate,
+    asOf,
     status: "live",
   };
 }
@@ -150,7 +151,15 @@ function eciMetric(id, observations) {
   };
 }
 
-async function getCapability(fetcher) {
+// A new release can fall short of the record. Track coverage independently of
+// the date of the leading score, including for older saved editions.
+function latestRelease(metric) {
+  return metric?.lastObservationDate ?? metric?.observations?.reduce(
+    (latest, point) => point.date > latest ? point.date : latest, metric.asOf ?? "",
+  ) ?? metric?.asOf;
+}
+
+async function getCapability(fetcher, endDay, previousBreadth) {
   const csv = await read(fetcher, "https://epoch.ai/data/eci_scores.csv", "text");
   const rows = csvColumns(csv, ["Display name", "date", "eci", "eci_ci_low", "eci_ci_high", "Accessibility group", "Organization"]);
   const observations = rows.map(([label, date, value, low, high, access, organization]) => ({
@@ -161,7 +170,8 @@ async function getCapability(fetcher) {
     high: numberOrNull(high),
     access,
     organization,
-  })).filter(point => point.label && datePattern.test(point.date) && point.value !== null).sort(modelOrder);
+  })).filter(point => point.label && datePattern.test(point.date) && point.date <= endDay && point.value !== null).sort(modelOrder);
+  if (observations.at(-1)?.date < latestRelease(previousBreadth)) throw new Error("Epoch returned an older set of scores");
   return {
     breadth: eciMetric("breadth", observations),
     openBreadth: eciMetric("open-breadth", observations.filter(point => point.access === "Open weights")),
@@ -235,6 +245,7 @@ function canonical(url) {
 
 function feedCategory(feed, title, category, url) {
   if (feed.id === "metr-news" && /capabilit|evaluation|time horizon|ai agents|research|r&d/i.test(title)) {
+    if (url.startsWith("https://metr.org/notes/")) return "Research";
     return /evaluation|benchmark|time horizon|capabilit/i.test(title) ? "Evaluation" : "Research";
   }
   if (feed.id === "openai" && /^(product|research)$/i.test(category)) {
@@ -254,13 +265,24 @@ function downloadUrl(item, filename, origin) {
     if (!link.includes('download="' + filename + '"')) continue;
     const href = link.match(/\bhref="([^"]+)"/)?.[1];
     if (!href) continue;
+    if (!URL.canParse(href, origin)) continue;
     const url = new URL(href, origin);
     if (url.origin === origin && /^\/assets\/images\/[^/]+\/[\w-]+\.json$/.test(url.pathname)) return url.href;
   }
   return null;
 }
 
-async function getFeed(fetcher, feed, feedUrl, startDay) {
+function benchmarkLinks(item, title, url) {
+  const h50 = downloadUrl(item, "headline-panel2.json", "https://metr.org");
+  const h80 = downloadUrl(item, "th-trends-separate-task-sets-p80.json", "https://metr.org");
+  // A note discussing a capability measure isn't a new measurement. Recognize
+  // actual chart downloads even if a future article uses a different headline.
+  const announcement = /(?:time|task)[ -]horizons?|capabilit(?:y|ies)[ -](?:update|report)/i.test(title + " " + url);
+  if (h50 || h80 || (announcement && !url.startsWith("https://metr.org/notes/"))) return { h50, h80 };
+  return null;
+}
+
+async function getFeed(fetcher, feed, feedUrl, startDay, endDay) {
   const xml = await read(fetcher, feedUrl, "text");
   if (!xml.includes("<rss") || !xml.includes("<item>")) throw new Error("Unrecognized feed format");
   const events = [];
@@ -270,10 +292,12 @@ async function getFeed(fetcher, feed, feedUrl, startDay) {
     const title = tag(item, "title");
     const url = tag(item, "link");
     const date = toIso(tag(item, "pubDate"))?.slice(0, 10);
-    if (date) firstDate = !firstDate || firstDate > date ? date : firstDate;
-    const category = feedCategory(feed, title, tag(item, "category"), url);
-    if (!title || !url.startsWith("https://") || !date || !category) continue;
-    if (date < startDay) continue;
+    if (!date || date > endDay) continue;
+    firstDate = !firstDate || firstDate > date ? date : firstDate;
+    if (date < startDay || !title || !url.startsWith("https://")) continue;
+    const charts = feed.id === "metr-news" && date > studyDate && benchmarkLinks(item, title, url);
+    const category = charts ? "Evaluation" : feedCategory(feed, title, tag(item, "category"), url);
+    if (!category) continue;
     const source = feed.id === "metr-news" ? "METR" : feed.label;
     const event = {
       id: canonical(url),
@@ -285,14 +309,7 @@ async function getFeed(fetcher, feed, feedUrl, startDay) {
       summary: tag(item, "description"),
     };
     events.push(event);
-    if (feed.id === "metr-news" && date > studyDate && category === "Evaluation" &&
-        /(?:time horizon|capabilit(?:y|ies).*(?:measur|updat)|(?:measur|updat).*capabilit)/i.test(title)) {
-      benchmarkUpdates.push({
-        ...event,
-        h50: downloadUrl(item, "headline-panel2.json", "https://metr.org"),
-        h80: downloadUrl(item, "th-trends-separate-task-sets-p80.json", "https://metr.org"),
-      });
-    }
+    if (charts) benchmarkUpdates.push({ ...event, ...charts });
   }
   return { events: events.sort((a, b) => byDate(b, a)), firstDate, benchmarkUpdates };
 }
@@ -349,10 +366,13 @@ function metricResult(result, id) {
 export function checkpointMetrics(current, previous) {
   const priorById = new Map(previous?.metrics?.map(metric => [metric.id, metric]));
   return current.metrics.map(metric => {
-    if (metric.status === 'live') return { ...metric, retrievedAt: current.checkedAt };
-    if (metric.evidenceType) return metric;
     const prior = priorById.get(metric.id);
-    if (Number.isFinite(prior?.value) && (!metric.asOf || prior.asOf >= metric.asOf)) {
+    // The original chart can still respond successfully during a feed outage.
+    const olderChart = ['horizon', 'reliability'].includes(metric.id) && prior?.asOf > metric.asOf;
+    if (metric.status === 'live' && !olderChart) return { ...metric, retrievedAt: current.checkedAt };
+    if (metric.evidenceType) return metric;
+    const coverage = metric.id.endsWith('breadth') ? latestRelease : row => row.asOf;
+    if (Number.isFinite(prior?.value) && (!metric.asOf || coverage(prior) >= coverage(metric))) {
       const retrievedAt = prior.retrievedAt ?? (prior.status === 'live' ? previous.checkedAt : snapshot.checkedAt);
       return { ...prior, status: 'snapshot', retrievedAt };
     }
@@ -369,18 +389,19 @@ function feedResult(definition, result) {
   return sourceResult(definition, result.status === "fulfilled" ? "live" : "unavailable", result.value?.events[0]?.date ?? null);
 }
 
-export async function getSignals({ fetcher = fetch, now = new Date() } = {}) {
+export async function getSignals({ fetcher = fetch, now = new Date(), previous } = {}) {
   const checkedAt = now.toISOString();
+  const endDay = checkedAt.slice(0, 10);
   const startDay = new Date(now.getTime() - 365 * day).toISOString().slice(0, 10);
   let [h50, h80, epoch, eci, manifold, openai, anthropic, metrNews, providerIncidents, grid] = await Promise.allSettled([
     getBenchmark(fetcher, "horizon", metrAssets + "cad6b5d98261f80c.json", "TH1.1 and TH2"),
     getBenchmark(fetcher, "reliability", metrAssets + "1dfa453dcd603b2d.json", "TH2 (Verifiable)"),
     getCompute(fetcher),
-    getCapability(fetcher),
+    getCapability(fetcher, endDay, previous?.metrics?.find(metric => metric.id === "breadth")),
     getForecast(fetcher, checkedAt),
-    getFeed(fetcher, sourceDefinitions.openai, "https://openai.com/news/rss.xml", startDay),
+    getFeed(fetcher, sourceDefinitions.openai, "https://openai.com/news/rss.xml", startDay, endDay),
     getAnthropicReleases(fetcher, startDay),
-    getFeed(fetcher, sourceDefinitions.metrNews, "https://metr.org/feed.xml", startDay),
+    getFeed(fetcher, sourceDefinitions.metrNews, "https://metr.org/feed.xml", startDay, endDay),
     getProviderIncidents(fetcher, checkedAt),
     collectGridDemand(fetcher, now),
   ]);
@@ -394,13 +415,15 @@ export async function getSignals({ fetcher = fetch, now = new Date() } = {}) {
     ]);
     if (newer.every(result => result.status === "fulfilled")) [h50, h80] = newer;
   }
-  const horizon = metricResult(h50, "horizon");
-  const reliability = metricResult(h80, "reliability");
-  const compute = metricResult(epoch, "compute");
-  const forecast = metricResult(manifold, "forecast");
-  const breadth = eci.value?.breadth ?? snapshot.metrics.find(metric => metric.id === "breadth");
-  const openBreadth = eci.value?.openBreadth ?? snapshot.metrics.find(metric => metric.id === "open-breadth");
-  const closedBreadth = eci.value?.closedBreadth ?? snapshot.metrics.find(metric => metric.id === "closed-breadth");
+  const metrics = checkpointMetrics({ checkedAt, metrics: [
+    metricResult(h50, "horizon"), metricResult(h80, "reliability"),
+    metricResult(epoch, "compute"), metricResult(manifold, "forecast"),
+    eci.value?.breadth ?? snapshot.metrics.find(metric => metric.id === "breadth"),
+    eci.value?.openBreadth ?? snapshot.metrics.find(metric => metric.id === "open-breadth"),
+    eci.value?.closedBreadth ?? snapshot.metrics.find(metric => metric.id === "closed-breadth"),
+    ...publishedResearch,
+  ] }, previous);
+  const [horizon, reliability, compute, forecast, breadth] = metrics;
   const eventsByUrl = new Map();
   const releaseKey = event => event.source + ":" + event.date;
   const releasesByDay = new Map();
@@ -417,9 +440,11 @@ export async function getSignals({ fetcher = fetch, now = new Date() } = {}) {
     ...releaseEvents,
   ].sort((a, b) => byDate(b, a)).slice(0, 35);
   const benchmarkSource = sourceResult(sourceDefinitions.metr, horizon.status === "live" && reliability.status === "live" ? "live" : "snapshot", horizon.asOf);
-  if (comparableReport?.date === horizon.asOf) {
-    benchmarkSource.url = comparableReport.url;
-    benchmarkSource.detail = "The task charts use the latest METR report with comparable published figures.";
+  if (horizon.asOf > studyDate) {
+    benchmarkSource.url = horizon.sourceUrl;
+    benchmarkSource.detail = benchmarkSource.status === "live"
+      ? "The task charts use the latest METR report with comparable published figures."
+      : "The task charts use the last verified METR report while newer data is unavailable.";
   }
   if (latestBenchmarkReport && latestBenchmarkReport.date > horizon.asOf) {
     const { date, title, url } = latestBenchmarkReport;
@@ -429,7 +454,7 @@ export async function getSignals({ fetcher = fetch, now = new Date() } = {}) {
 
   return {
     checkedAt,
-    metrics: [horizon, reliability, compute, forecast, breadth, openBreadth, closedBreadth, ...publishedResearch],
+    metrics,
     events,
     releaseEvents,
     releaseStart,
@@ -444,7 +469,7 @@ export async function getSignals({ fetcher = fetch, now = new Date() } = {}) {
       benchmarkSource,
       { id: 'neso', name: 'GB grid demand', provider: 'NESO', url: 'https://www.neso.energy/data-portal/daily-demand-update/demand_data_update', status: grid.value ? 'live' : 'unavailable', asOf: grid.value?.measuredOn ?? null, detail: 'Operator-reported demand in Great Britain.' },
       sourceResult(sourceDefinitions.epoch, compute.status, compute.asOf),
-      sourceResult(sourceDefinitions.epochEci, breadth.status, breadth.asOf),
+      sourceResult(sourceDefinitions.epochEci, breadth.status, latestRelease(breadth)),
       sourceResult(sourceDefinitions.manifold, forecast.status, forecast.asOf),
       feedResult(sourceDefinitions.openai, openai),
       feedResult(sourceDefinitions.anthropic, anthropic),

@@ -1,0 +1,92 @@
+[
+  {
+    "title": "AI agent Instinct now lets you browse Amazon, but you’ll need to use Alexa to check out",
+    "url": "https://techcrunch.com/2026/12/21/ai-agent-instinct-now-lets-you-browse-amazon-but-youll-need-to-use-alexa-to-check-out/",
+    "author": "Sarah Perez",
+    "publisher": "TechCrunch",
+    "publishedAt": "2026-12-21T14:52:00Z",
+    "topic": "work",
+    "insight": "A shopping assistant can help choose an item and still need another tool to complete the purchase. We look for tests that cover the whole job."
+  },
+  {
+    "title": "OpenAI thinks ‘perplexity’ could help put a speed limit on AI. Researchers see some blind spots",
+    "url": "https://techcrunch.com/2026/12/21/openai-thinks-perplexity-could-help-put-a-speed-limit-on-ai-researchers-see-some-blind-spots/",
+    "author": "Aditya Mehta",
+    "publisher": "TechCrunch",
+    "publishedAt": "2026-12-21T14:34:00Z",
+    "topic": "ability",
+    "insight": "Two systems can predict the next word equally well and still differ at solving problems. That is why we compare several tests."
+  },
+  {
+    "title": "“The answer is no”: What comes next after Americans voted against data centers?",
+    "url": "https://arstechnica.com/tech-policy/2026/12/the-answer-is-no-what-comes-next-after-americans-voted-against-data-centers/",
+    "author": "Ashley Belanger",
+    "publisher": "Ars Technica",
+    "publishedAt": "2026-12-21T12:00:00Z",
+    "topic": "resources",
+    "insight": "Local decisions can delay the buildings that house AI computers. Before changing the outlook, we look for a measurable effect on how much computing power is available."
+  },
+  {
+    "title": "I Saw the Wacky Huawei AI Machine Taking on Nvidia. It Just Might (Eventually) Work",
+    "url": "https://www.wired.com/story/huaweis-plan-to-beat-nvidia-atlas-950/",
+    "author": "Will Knight",
+    "publisher": "WIRED",
+    "publishedAt": "2026-12-21T10:45:00Z",
+    "topic": "resources",
+    "insight": "More suppliers could make it easier to build AI systems. We look for equipment in use and measured improvements."
+  },
+  {
+    "title": "Gemini Helium is available today, replacing the month-old Gemini 4 Hydrogen",
+    "url": "https://arstechnica.com/ai/2026/12/google-drops-ai-version-numbers-announces-gemini-helium-as-new-lightweight-option/",
+    "author": "Ryan Whitwam",
+    "publisher": "Ars Technica",
+    "publishedAt": "2026-12-18T16:33:00Z",
+    "topic": "ability",
+    "insight": "A new version tells us how often a company releases tools. Independent tests tell us whether it works better."
+  },
+  {
+    "title": "Duolingo Went ‘AI First.’ Some Power Users Are Rage-Quitting",
+    "url": "https://www.wired.com/story/duolingo-went-ai-first-some-power-users-are-rage-quitting/",
+    "author": "Miles Klee",
+    "publisher": "WIRED",
+    "publishedAt": "2026-12-18T12:00:00Z",
+    "topic": "work",
+    "insight": "People may stop using a tool even when it performs well in a test. We look for useful results that last."
+  },
+  {
+    "title": "Mistral Thinks Its New Open-Weight AI Models Are Cheap Enough to Leapfrog China’s",
+    "url": "https://www.wired.com/story/mistral-nano-flash-5-ai-models-china/",
+    "author": "Joel Khalili",
+    "publisher": "WIRED",
+    "publishedAt": "2026-12-17T18:42:00Z",
+    "topic": "resources",
+    "insight": "Lower costs can help smaller groups try AI. We track how well tools that people can download perform."
+  },
+  {
+    "title": "AI Insiders Want to Audit Frontier Labs Using—You Guessed It—More AI",
+    "url": "https://www.wired.com/story/automated-auditing-research-ai-agents-hall-monitors/",
+    "author": "Will Knight",
+    "publisher": "WIRED",
+    "publishedAt": "2026-12-17T18:16:00Z",
+    "topic": "oversight",
+    "insight": "Having AI check another AI’s work raises a practical question. Can people still catch the mistakes both systems miss?"
+  },
+  {
+    "title": "Open models had a moment this year: Here's what you need to know about them.",
+    "url": "https://arstechnica.com/ai/2026/12/open-models-had-a-moment-this-year-heres-what-you-need-to-know-about-them/",
+    "author": "Samuel Axon",
+    "publisher": "Ars Technica",
+    "publishedAt": "2026-12-17T12:00:00Z",
+    "topic": "ability",
+    "insight": "When more people can inspect and run a system, more teams can test its limits. We compare downloadable tools with ones that only run through a provider."
+  },
+  {
+    "title": "These 10 charts show what changed in AI in 2026",
+    "url": "https://www.technologyreview.com/2026/12/17/1153367/charts-ai-2026/",
+    "author": "Michelle Kim",
+    "publisher": "MIT Technology Review",
+    "publishedAt": "2026-12-17",
+    "topic": "research",
+    "insight": "We compare longer trends with individual announcements. A single impressive result can fade when other teams try to repeat it."
+  }
+]

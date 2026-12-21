@@ -6,7 +6,8 @@ import {
 } from './clock-model.js';
 import {drawField, drawLadder, fieldRows, ladderRows} from './clock-charts.js';
 import {dialIcon, drawGauge, drawSquares} from './clock-visuals.js';
-import {checkTimeZone, checkpointWindow} from './checkpoint-schedule.js';
+import {checkTimeZone} from './checkpoint-schedule.js';
+import {editionKey, refreshPlan} from './edition-refresh.js';
 
 const feedUrl = './data/observatory.json';
 const byId = id => document.getElementById(id);
@@ -29,33 +30,35 @@ const checkTime = new Intl.DateTimeFormat('en-US', {timeZone: checkTimeZone, hou
 const numberWords = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 
 let afterEdition;
+let loading = false, failed = false, currentKey = null;
+const publishedAt = byId('stamp')?.querySelector('time')?.dateTime;
 let view = null, chart = null, tip = null, current = null;
 let firstDraw = true, ladderSeen = false, drawnWidth = 0, loadedAt = 0, timer = 0;
 let turned = whatIfStart(), asked = null, gauge = null;
 let fieldChart = null, fieldTip = null, fieldAt = null, fieldWidth = 0, litLab = null, openOnly = false;
 let future = 'reference', age = null, stopsKey = '';
-let doubled = 0;
+let doubled = 0, workKey = '';
 
-// The first screen. The published reference year is the answer, and the year the
-// faster path gives sits beneath it. With no forecast to show, the page falls
-// back to the question it is named for.
+// The two pages share a reading. The homepage introduces the question first.
 function renderHero() {
   const forecast = view.forecast, has = Boolean(forecast), big = byId('big');
-  const verdict = view.arrived ? 'We are.' : 'Not yet.';
+  const home = document.body.classList.contains('homepage');
+  const verdict = view.arrived ? 'Researchers have verified all the steps we track.' :
+    (home ? 'So far, we haven’t seen clear evidence of the singularity.' : 'No clear evidence yet.');
   byId('reply').textContent = verdict;
-  byId('status').hidden = !has;
-  byId('answer').textContent = has ? 'When might the singularity arrive?' : 'Are we there yet?';
+  byId('status').hidden = !home && !has;
+  if (!home) byId('answer').textContent = has ? 'When might the singularity arrive?' : 'Are we there yet?';
   big.textContent = has ? forecast.text : verdict;
   big.dataset.kind = !has ? 'words' : forecast.year === null ? 'long' : 'year';
   byId('call').hidden = !has;
   byId('big-away').textContent = forecast?.away ? ', ' + forecast.away : '';
   byId('also').hidden = !forecast?.faster;
   if (forecast?.faster) byId('also-year').textContent = forecast.faster.text;
-  byId('meaning').hidden = !has;
+  byId('meaning').hidden = !home && !has;
   // The count of milestones comes from the feed, as it does further down the page.
   const tracked = view.stops.filter(stop => stop.reference !== null || stop.low !== null).length;
   byId('meaning-count').hidden = tracked < 2;
-  byId('meaning-link').textContent = (numberWords[tracked] ?? String(tracked)).toLowerCase() + ' milestones';
+  byId('meaning-link').textContent = (numberWords[tracked] ?? String(tracked)) + ' milestones';
   byId('forecast').hidden = false;
   renderStamp();
 }
@@ -63,14 +66,14 @@ function renderHero() {
 function describe(item) {
   if (item.kind === 'point') {
     const leading = item.point === view.ladder.record;
-    return {head: plainHours(item.point.hours), lines: [item.point.system, dayMonthYear(item.point.time) + (leading ? ', the record so far' : '')]};
+    return {head: plainHours(item.point.hours) + ' at 50% success', lines: [item.point.system, 'Released ' + dayMonthYear(item.point.time), leading ? 'Best test result so far' : 'Test result']};
   }
-  if (item.kind === 'today') return {head: 'About ' + plainHours(item.hours), lines: ['Where the pace points today', 'Not measured yet']};
+  if (item.kind === 'today') return {head: 'About ' + plainHours(item.hours), lines: ['Today’s estimate from the trend', 'Awaiting test results']};
   const stop = item.stop;
-  if (stop.due || !stop.when) return {head: stop.name + ', ' + plainHours(stop.hours), lines: ['The pace says this is due', 'No measurement has reached it yet']};
+  if (stop.due || !stop.when) return {head: stop.name + ', ' + plainHours(stop.hours), lines: ['The trend suggested this by now.', 'Tests have yet to confirm it.']};
   const lines = ['Around ' + approxWhen(stop.when, Date.now()) + ' if the pace holds'];
   if (stop.earliest && stop.latest) lines.push('Could be ' + rangeWhen(stop.earliest, stop.latest));
-  lines.push(stop.tested ? 'Inside the tested range' : 'Beyond the tested range');
+  lines.push(stop.tested ? 'The trend has been tested this far ahead.' : 'The trend has yet to be tested this far ahead.');
   return {head: stop.name + ', ' + plainHours(stop.hours), lines};
 }
 
@@ -100,6 +103,31 @@ function hideTip() {
   current = null;
   chart?.mark(null);
   if (tip) tip.hidden = true;
+}
+
+function renderTaskResults() {
+  const results = view.taskResults;
+  byId('task-results').replaceChildren(...results.map(result => {
+    const item = el('li'), dots = el('span', 'task-dots');
+    dots.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 10; i++) dots.append(el('i', i < result.success / 10 ? 'is-on' : ''));
+    const label = el('span', 'task-chance', 'Succeeds about ' + result.success / 10 + ' times in 10 (' + result.success + '%)');
+    const source = el(result.url ? 'a' : 'span', '', 'METR' + (result.published ? ', ' + result.published : ''));
+    if (result.url) source.href = result.url;
+    const credit = el('small');
+    credit.append(result.system ? result.system + ' · ' : '', source);
+    item.append(label, dots, el('b', '', result.duration), credit);
+    return item;
+  }));
+  byId('task-note').textContent = results.length > 1
+    ? 'These estimates come from different sets of computer tasks. The 80% test uses tasks with answers that can be checked.'
+    : 'This estimate applies only to the computer tasks in this study.';
+  const ranges = results.filter(result => result.range);
+  byId('task-uncertainty').hidden = !ranges.length;
+  byId('task-ranges').textContent = 'A wider range means researchers are less certain about the task length. ' +
+    ranges.map(result => 'At ' + result.success + '% success, METR gives a 95% interval of ' + result.range + '.').join(' ');
+  byId('key-band').hidden = !view.ladder.band;
+  byId('key-projection').hidden = byId('projection-note').hidden = !view.ladder.trend;
 }
 
 function renderLadder() {
@@ -151,7 +179,8 @@ function wireLadder() {
   });
   new ResizeObserver(() => {
     const width = Math.round(host.clientWidth);
-    if (!view?.ladder || !width || Math.abs(width - drawnWidth) < 4) return;
+    if (!width) { drawnWidth = 0; return; }
+    if (!view?.ladder || Math.abs(width - drawnWidth) < 4) return;
     hideTip();
     renderLadder();
   }).observe(host);
@@ -166,7 +195,7 @@ function wireLadder() {
 }
 
 // The field of every scored model. Pointing reaches the nearest dot in either
-// direction, and the arrow keys walk the record holders.
+// direction, and the arrow keys walk the highlighted models in release order.
 function showModel(item, announce = false) {
   if (!fieldChart || !fieldTip || !item) return;
   if (item === fieldAt && !announce) return;
@@ -175,7 +204,7 @@ function showModel(item, announce = false) {
   const point = item.point, lines = [
     point.lab ?? 'Lab not listed',
     monthYear(point.time) + (point.lead ? ', a new top score' : ''),
-    Math.round(point.score) + ' points' + (point.open ? ', free to download' : ''),
+    Number(point.score.toFixed(1)) + ' points' + (point.open ? ', downloadable model' : ''),
   ];
   fillTip(byId('field-chart'), fieldTip, item, point.system, lines);
   if (announce) byId('field-live').textContent = point.system + '. ' + lines.join('. ') + '.';
@@ -197,6 +226,13 @@ function drawFieldNow() {
   fieldTip = el('div', 'tip');
   fieldTip.hidden = true;
   host.append(fieldTip);
+  const selection = byId('field-selection'), picks = fieldChart.highlighted;
+  const title = [litLab, openOnly ? 'Downloadable models' : null].filter(Boolean).join(' · ');
+  const best = fieldChart.best;
+  selection.textContent = (title ? title + ' · ' : '') + (best
+    ? picks.length + (picks.length === 1 ? ' model. ' : ' models. ') +
+      'Top score of ' + Number(best.score.toFixed(1)) + ' by ' + best.system + '.'
+    : 'No matching models. Choose another lab or show all models.');
   for (const button of byId('field-labs').children) {
     const kind = button.dataset.pick;
     button.setAttribute('aria-pressed', String(kind === 'all' ? !litLab && !openOnly : kind === 'open' ? openOnly : litLab === button.dataset.name));
@@ -220,7 +256,7 @@ function renderField() {
   byId('field-labs').replaceChildren(
     chip('All models', field.points.length, 'all'),
     ...field.labs.slice(0, 8).map(lab => chip(lab.name, lab.models, 'lab', lab.name)),
-    chip('Free to download', field.points.filter(point => point.open).length, 'open'),
+    chip('Downloadable', field.points.filter(point => point.open).length, 'open'),
   );
   byId('field-answer').textContent = field.answer;
   byId('field-rows').replaceChildren(...fieldRows(field).map(cells));
@@ -243,11 +279,11 @@ function wireField() {
   document.addEventListener('pointerdown', event => { if (!host.contains(event.target)) hideModel(); });
   host.addEventListener('blur', hideModel);
   host.addEventListener('keydown', event => {
-    const steps = fieldChart?.records ?? [];
+    const steps = fieldChart?.highlighted ?? [];
     if (!steps.length) return;
     const last = steps.length - 1, here = fieldAt ? steps.indexOf(fieldAt) : -1;
     const step = {
-      ArrowRight: here < 0 ? last : Math.min(last, here + 1),
+      ArrowRight: here < 0 ? 0 : Math.min(last, here + 1),
       ArrowLeft: here < 0 ? last : Math.max(0, here - 1),
       Home: 0, End: last,
     }[event.key];
@@ -267,26 +303,25 @@ function wireField() {
   });
   new ResizeObserver(() => {
     const width = Math.round(host.clientWidth);
-    if (!view?.field || !width || Math.abs(width - fieldWidth) < 4) return;
+    if (!width) { fieldWidth = 0; return; }
+    if (!view?.field || Math.abs(width - fieldWidth) < 4) return;
     hideModel();
     drawFieldNow();
   }).observe(host);
 }
 
-const wait = ms => {
-  const minutes = Math.max(1, Math.round(ms / 60000)), hours = Math.floor(minutes / 60), rest = minutes % 60;
-  return hours ? hours + ' hr' + (rest ? ' ' + rest + ' min' : '') : rest + ' min';
-};
-
 function renderStamp() {
   if (!view) return;
-  const now = Date.now(), parts = [];
-  if (view.edition) parts.push('Last checked ' + editionTime.format(new Date(view.edition)) + '.');
-  try {
-    const next = Date.parse(checkpointWindow(new Date(now)).next);
-    if (Number.isFinite(next)) parts.push('Next check ' + checkTime.format(next) + ', in ' + wait(next - now) + '.');
-  } catch { /* An unreadable schedule leaves the last check standing alone. */ }
-  byId('stamp').replaceChildren(...parts.map(text => el('span', '', text)));
+  const stamp = byId('stamp');
+  const {pending, late, due, next} = refreshPlan(view.edition, Date.now(), failed);
+  const last = el('time', '', 'Last update ' + editionTime.format(Date.parse(view.edition)));
+  last.dateTime = view.edition;
+  const message = failed ? 'Update unavailable. Retrying automatically.'
+    : late ? 'The ' + checkTime.format(due) + ' update is delayed. Checking again automatically.'
+    : pending ? 'Waiting for the ' + checkTime.format(due) + ' update.'
+    : 'Next check ' + checkTime.format(next);
+  stamp.dataset.state = failed || late ? 'delayed' : pending ? 'pending' : 'current';
+  if (stamp.textContent !== last.textContent + '. ' + message) stamp.replaceChildren(last, '. ', el('span', '', message));
 }
 
 // The what-if panel. Its arithmetic lives in clock-model.js. This only moves
@@ -369,7 +404,7 @@ function renderWhatIf() {
   const yearStart = Date.UTC(view.nowYear, 0, 1), horizon = Date.UTC(view.horizonYear, 0, 1);
   const arrival = out.arrival, midYear = year => Date.UTC(year, 6, 1);
   byId('whatif-year').textContent = arrival.year === null ? 'Never' : arrival.beyond ? 'After ' + view.horizonYear : String(arrival.year);
-  byId('whatif-year-shift').textContent = arrival.year === null ? 'on this road' : arrival.beyond ? 'not this century' : arrival.shift;
+  byId('whatif-year-shift').textContent = arrival.year === null ? 'in this scenario' : arrival.beyond ? 'beyond this forecast' : arrival.shift;
   byId('whatif-base').textContent = String(arrival.base);
   placeRoad('road-arrival', yearStart, horizon, midYear(arrival.base), arrival.year === null ? null : midYear(arrival.year));
 
@@ -377,15 +412,16 @@ function renderWhatIf() {
   byId('whatif-next-box').hidden = byId('road-next-box').hidden = !next;
   if (next) {
     const reach = now + 6 * 365.25 * 86400000;
-    byId('whatif-next-name').textContent = 'Tasks as long as ' + next.name.toLowerCase();
+    byId('whatif-next-name').textContent = '50% success on tasks taking ' + next.name.toLowerCase();
     byId('whatif-next').textContent = next.when === null ? 'Never' : approxWhen(next.when, now);
-    byId('whatif-next-shift').textContent = next.when === null ? 'on this road' : next.shift;
+    byId('whatif-next-shift').textContent = next.when === null ? 'in this scenario' : next.shift;
     byId('whatif-next-base').textContent = approxWhen(next.base, now);
     placeRoad('road-next', now, reach, next.base, next.when);
     byId('road-next-end').textContent = String(new Date(reach).getUTCFullYear());
   }
   byId('road-arrival-end').textContent = String(view.horizonYear);
-  byId('whatif-why').textContent = out.sentences.join(' ');
+  const yearReadout = el('span', 'sr', 'Your estimated year for the singularity is ' + byId('whatif-year').textContent + '. ');
+  byId('whatif-why').replaceChildren(yearReadout, out.sentences.join(' '));
   byId('whatif-reset').disabled = !out.reading.changed;
   box.dataset.state = !out.reading.changed ? 'today' : speed > 1 ? 'faster' : speed < 1 ? 'slower' : 'same';
   box.hidden = false;
@@ -430,11 +466,11 @@ function renderDoubling() {
     cell.toggleAttribute('data-gap', index < step.squares && index >= step.squares / 2);
   });
   const now = Date.now(), when = doubled ? 'By ' + approxWhen(step.time, now) : 'Today';
-  byId('double-read').replaceChildren(el('b', '', when + ': about ' + plainHours(step.hours) + '.'), ' That is ' + step.text + '.');
-  grid.setAttribute('aria-label', when + ', the longest task would be about ' + plainHours(step.hours) + ', ' + step.text + ': ' +
+  byId('double-read').replaceChildren(el('b', '', when + ', the trend suggests about ' + plainHours(step.hours) + '.'), ' That is ' + step.text + '.');
+  grid.setAttribute('aria-label', when + ', the estimated task length at 50% success would be about ' + plainHours(step.hours) + ', ' + step.text + '. ' +
     step.squares + (step.squares === 1 ? ' square.' : ' squares.'));
-  byId('double-note').textContent = 'Each square is one task as long as today’s limit. Every press adds ' + plan.days +
-    ' days, and each one leans harder on the pace holding.';
+  byId('double-note').textContent = 'Each square represents today’s estimate at 50% success. Each press moves ahead ' + plan.days +
+    ' days. ' + (step.tested ? 'These numbers come from extending the trend.' : 'This goes further ahead than the trend has been tested.');
   byId('double-go').disabled = doubled >= last;
   byId('double-back').disabled = doubled === 0;
   box.hidden = false;
@@ -470,7 +506,7 @@ function wireStops() {
     const id = event.target.closest('[data-future]')?.dataset.future;
     if (!id) return;
     future = id;
-    placeStops();
+    placeStops(true);
   });
   const input = byId('age');
   try {
@@ -480,7 +516,7 @@ function wireStops() {
   input.addEventListener('input', () => {
     age = Number(input.value);
     try { localStorage.setItem('clock-age', String(age)); } catch { /* as above */ }
-    placeStops();
+    placeStops(true);
   });
 }
 
@@ -527,17 +563,17 @@ function renderStops() {
       row.append(name, track);
       if (stop.needs.length || stop.sign) {
         const more = el('details', 'needs'), shown = stop.needs.filter(need => need.met).length;
-        more.append(el('summary', '', 'What has to be shown first'));
+        more.append(el('summary', '', 'What evidence would count?'));
         if (stop.needs.length) {
           const list = el('ul');
           list.append(...stop.needs.map(need => {
             const line = el('li', need.met ? 'is-met' : '', need.text);
-            line.prepend(el('i'));
+            line.prepend(el('i'), el('span', 'sr', need.met ? 'Confirmed. ' : 'Unconfirmed. '));
             return line;
           }));
           more.append(list, el('p', 'needs-count', (shown ? shown : 'None') + ' of ' + stop.needs.length + ' shown so far.'));
         }
-        if (stop.sign) more.append(el('p', 'needs-sign', 'Latest sign: ' + stop.sign));
+        if (stop.sign) more.append(el('p', 'needs-sign', stop.sign));
         row.append(more);
       }
       return row;
@@ -559,23 +595,25 @@ function renderStops() {
 
   const decades = stops.every(stop => stop.low !== null && (stop.high ?? to) - stop.low >= 20);
   byId('stops-answer').textContent = (numberWords[stops.length] ?? stops.length) + ' milestone' + (stops.length === 1 ? '' : 's') +
-    '. For each one, the guesses ' + (decades ? 'span decades.' : 'differ widely.');
+    '. The estimates ' + (decades ? 'span decades.' : 'vary.');
   const never = stops.filter(stop => stop.never).length;
-  byId('stops-note').textContent = never === stops.length ? 'For each of them, one scenario never arrives this century.'
-    : never ? 'For some of them, one scenario never arrives this century.' : '';
+  byId('stops-note').textContent = never === stops.length ? 'In one scenario, none of these milestones happen by ' + view.horizonYear + '.'
+    : never ? 'Some scenarios put a milestone beyond ' + view.horizonYear + '.' : '';
   byId('stops-note').hidden = !never;
   box.hidden = false;
   placeStops();
 }
 
-function placeStops() {
+function placeStops(announce = false) {
   if (!view) return;
+  const summary = [];
   const {at} = stopsRange(), picked = futures.find(item => item.id === future) ?? futures[2];
   for (const button of byId('futures').children) {
     button.setAttribute('aria-pressed', String(button.dataset.future === picked.id));
     button.hidden = !view.stops.some(stop => button.dataset.future in stop.paths);
   }
   byId('age-out').textContent = age === null ? 'Slide to set' : String(age);
+  byId('age').setAttribute('aria-valuetext', age === null ? 'Age not set' : age + ' years');
   for (const row of byId('stops-chart').querySelectorAll('.stop')) {
     const stop = view.stops.find(item => item.id === row.dataset.stop), pin = row.querySelector('.pin');
     if (!stop) continue;
@@ -585,21 +623,29 @@ function placeStops() {
     pin.dataset.edge = place < 0.08 ? 'start' : place > 0.9 ? 'end' : 'mid';
     pin.dataset.off = String(year === null);
     const then = year !== null && age !== null ? age + year - view.nowYear : null;
-    pin.querySelector('b').textContent = year === null ? 'not this century' : String(year);
+    pin.querySelector('b').textContent = year === null ? 'beyond ' + view.horizonYear : String(year);
     pin.querySelector('small').textContent = then === null ? '' : 'you’d be ' + then;
-    const said = [stop.name + ', ' + picked.name.toLowerCase() + ': ' + (known ? year ?? 'not this century' : 'no published year') + '.'];
+    const timing = known ? year ?? 'beyond ' + view.horizonYear : 'no published year';
+    summary.push(stop.name + ', ' + timing + (then === null ? '.' : ', age ' + then + '.'));
+    const said = [stop.name + ', ' + picked.name.toLowerCase() + ', ' + timing + '.'];
     if (then !== null) said.push('You would be ' + then + '.');
     if (stop.low !== null) said.push('Published scenarios run from ' + stop.low + ' to ' + (stop.high ?? 'beyond ' + view.horizonYear) + '.');
     row.querySelector('.stop-track').setAttribute('aria-label', said.join(' '));
   }
+  if (announce) byId('stops-live').textContent = picked.name + '. ' + summary.join(' ');
 }
 
 function renderWork() {
   const box = byId('work');
   if (!view.work.length) { box.hidden = true; return; }
+  box.hidden = false;
+  byId('work-pilot').hidden = !(Date.parse(view.edition) >= Date.parse('2026-11-30'));
+  // An unchanged study should retain the reader’s comparison and open notes.
+  const key = JSON.stringify(view.work);
+  if (key === workKey) return;
   const seen = new Set(view.work.map(effect => effect.id));
   byId('work-answer').textContent = seen.has('service-issues-resolved') && seen.has('developer-completion-time')
-    ? 'At work, a little, and it cuts both ways.' : 'At work, the first measurements are in.';
+    ? 'It depends on the job.' : 'What workplace studies found.';
   byId('effects').replaceChildren(...view.work.map(effect => {
     const tile = el('article', 'effect'), say = el('p', 'effect-say'), pair = el('div', 'pair');
     say.append(effect.say[0], el('b', '', effect.say[1]), effect.say[2]);
@@ -608,7 +654,9 @@ function renderWork() {
     const squares = drawSquares(picture, {before, after, unit: effect.unit});
     const flip = el('div', 'flip');
     flip.setAttribute('role', 'group');
-    flip.setAttribute('aria-label', 'Show');
+    say.id = 'effect-' + effect.id;
+    flip.setAttribute('aria-labelledby', say.id);
+    reading.setAttribute('role', 'status');
     const show = row => {
       squares.show(row);
       reading.replaceChildren(el('b', '', row.text), ' ' + effect.unit);
@@ -637,11 +685,12 @@ function renderWork() {
     }
     return tile;
   }));
-  box.hidden = false;
+  workKey = key;
 }
 
 function render() {
   renderHero();
+  if (view.ladder) renderTaskResults();
   renderLadder();
   renderStops();
   renderWhatIf();
@@ -650,37 +699,41 @@ function render() {
   renderWork();
 }
 
-// Publication follows each scheduled check by a few minutes. The hourly pass
-// covers a check that ran late.
 function schedule() {
   clearTimeout(timer);
-  const now = Date.now();
-  let afterCheck = Infinity;
-  try { afterCheck = Date.parse(checkpointWindow(new Date(now)).next) + 12 * 60000 - now; } catch { /* hourly only */ }
-  const nextHour = 3600000 - now % 3600000 + 90000;
-  timer = setTimeout(load, Math.max(60000, Math.min(Number.isFinite(afterCheck) ? afterCheck : Infinity, nextHour)));
+  if (document.hidden) return;
+  timer = setTimeout(load, refreshPlan(view?.edition, Date.now(), failed).delay);
 }
 
 async function load() {
+  if (loading || document.hidden) return;
+  loading = true;
   try {
-    const response = await fetch(feedUrl, {cache: 'no-cache'});
+    const response = await fetch(feedUrl, {cache: 'no-cache', signal: AbortSignal.timeout(20000)});
     if (!response.ok) throw new Error('The published assessment answered ' + response.status + '.');
     const feed = await response.json();
-    view = buildClock(feed, Date.now());
+    const key = editionKey(feed, view?.edition ?? publishedAt);
+    failed = false;
+    if (currentKey !== key) {
+      const nextView = buildClock(feed, Date.now());
+      view = nextView;
+      render();
+      afterEdition?.(feed, view);
+      currentKey = key;
+    } else renderStamp();
     loadedAt = Date.now();
     byId('notice').hidden = true;
-    render();
-    afterEdition?.(feed, view);
   } catch (error) {
-    console.error(error);
-    // A failed refresh keeps the last good picture on screen.
-    if (!view) {
-      const notice = byId('notice'), link = el('a', '', 'full dashboard');
-      link.href = './dashboard.html';
-      notice.replaceChildren('The latest measurements did not load. Reload the page, or open the ', link, '.');
+    failed = true;
+    console.warn('Assessment update:', error.message);
+    if (view) renderStamp();
+    else {
+      const notice = byId('notice');
+      notice.textContent = 'The latest data could not load. This page will try again automatically.';
       notice.hidden = false;
     }
   } finally {
+    loading = false;
     schedule();
   }
 }
@@ -693,10 +746,16 @@ export function startClock(onEdition) {
   wireStops();
   wireDoubling();
   load();
-  setInterval(renderStamp, 30000);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && Date.now() - loadedAt > 30 * 60000) load();
-  });
+  setInterval(() => { if (!document.hidden) renderStamp(); }, 30000);
+  const resume = () => {
+    if (document.hidden) { clearTimeout(timer); return; }
+    const now = Date.now();
+    if (failed || now - loadedAt > 30 * 60000 || refreshPlan(view?.edition, now).pending) load();
+    else schedule();
+  };
+  document.addEventListener('visibilitychange', resume);
+  window.addEventListener('pageshow', event => { if (event.persisted) resume(); });
+  window.addEventListener('online', load);
 }
 
 // The homepage starts this reader after resolving links to earlier editions.

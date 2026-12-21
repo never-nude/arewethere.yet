@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#100e1a">
-  <meta name="description" content="Examine projected years for four AI milestones, the measurements behind them, alternative timelines and the complete assessment archive.">
+  <meta name="description" content="See what AI can do today, what could come next and how the evidence has changed.">
   <title>Singularity Observatory · Full dashboard</title>
   <link rel="canonical" href="https://arewethereyet.now/dashboard.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Singularity Watch">
   <meta property="og:title" content="Singularity Observatory · Full dashboard">
-  <meta property="og:description" content="Examine projected years for four AI milestones, the measurements behind them, alternative timelines and the complete assessment archive.">
+  <meta property="og:description" content="See what AI can do today, what could come next and how the evidence has changed.">
   <meta property="og:url" content="https://arewethereyet.now/dashboard.html">
   <meta property="og:image" content="https://arewethereyet.now/assets/singularity-watch-card.png?v=4">
   <meta property="og:image:type" content="image/png">
@@ -20,7 +20,7 @@
   <meta property="og:image:alt" content="Are we there yet? A violet hourglass holds pale sand above a cascade of colorful geometric grains. Singularity Watch.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Singularity Observatory · Full dashboard">
-  <meta name="twitter:description" content="Examine projected years for four AI milestones, the measurements behind them, alternative timelines and the complete assessment archive.">
+  <meta name="twitter:description" content="See what AI can do today, what could come next and how the evidence has changed.">
   <meta name="twitter:image" content="https://arewethereyet.now/assets/singularity-watch-card.png?v=4">
   <meta name="twitter:image:alt" content="Are we there yet? A violet hourglass holds pale sand above a cascade of colorful geometric grains. Singularity Watch.">
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/watch-icon.png?v=4">
@@ -48,20 +48,53 @@
     <div class="page-tools"><nav class="view-switch" aria-label="Site views"><a href="./">At a glance</a><a href="./dashboard.html" aria-current="page">Full dashboard</a></nav><site-language-menu></site-language-menu></div>
   </div></header>
   <main id="main" class="obs-wrap" tabindex="-1">
-    <header class="obs-heading"><h1>Singularity Observatory dashboard</h1>
-      <p>Compare model performance, training resources and the assumptions behind each milestone forecast.</p>
+    <header class="obs-heading"><h1>AI progress dashboard</h1>
+      <p>The singularity is the idea that AI could help build better AI so quickly that discoveries speed up across society.</p>
       <p id="dashboard-reference"><!-- published-forecast --><!-- /published-forecast --></p>
+      <details class="obs-guide" data-glossary-exclude>
+        <summary>How do I read this page?</summary>
+        <ul>
+          <li><strong>Test results</strong> tell us what happened on a specific task. If an AI succeeds 80% of the time, that means about eight successes in ten tries on similar tasks.</li>
+          <li><strong>Forecasts</strong> are estimates. The reference year is our main estimate. Change the assumptions and the year can move by decades.</li>
+          <li><strong>Unresolved</strong> means we need more evidence. A test on one skill, like solving puzzles, can’t tell us how well an AI handles every kind of work.</li>
+        </ul>
+        <p>Choose a word with a dotted underline to read its definition. <a href="./#definitions">Search the glossary</a></p>
+      </details>
     </header>
     <div class="obs-schedule"><span id="edition" role="status"><!-- edition-time -->Published assessment<!-- /edition-time --></span><span id="next-check"></span></div>
-    <nav class="obs-section-nav" aria-label="Dashboard sections"><a href="#milestone-progress">Assessments</a><a href="#definitions">Term definitions</a><a href="#calculations">Forecast calculations</a><a href="#acceleration" data-pace-nav hidden>Growth rates</a><a href="#metric-charts">Measured capabilities</a><a href="#model-investment">Training &amp; investment</a><a href="#atlas">3D field</a><a href="#signals">Evidence</a><a href="#outlook">Benchmark predictions</a><a href="#forecasts">Milestone scenarios</a><a href="#history">Archive</a></nav>
+    <nav class="obs-section-nav" aria-label="Dashboard sections">
+      <a href="#milestone-progress">Four milestones</a>
+      <a href="#watchdog">What changed</a>
+      <a href="#metric-charts">Test results</a>
+      <a href="#calculations">How we estimate dates</a>
+      <a href="#definitions">Key terms</a>
+      <a href="#signals">Find a study</a>
+      <details>
+        <summary>More sections</summary>
+        <div>
+          <a href="#acceleration" data-pace-nav hidden>How fast AI is improving</a>
+          <a href="#model-investment">Training costs and investment</a>
+          <a href="#outlook">Upcoming tests and predictions</a>
+          <a href="#atlas">3D map of progress</a>
+          <a href="#oversight">Human oversight</a>
+          <a href="#trends">Measured trends</a>
+          <a href="#leaders">Organizations and AI systems</a>
+          <a href="#forecasts">Possible futures and sources</a>
+          <a href="#x-factors">What could change the forecast</a>
+          <a href="#history">Past editions</a>
+          <a href="#methodology">How we assess evidence</a>
+        </div>
+      </details>
+    </nav>
 
-    <section id="milestone-progress" class="obs-panel"><h2>Progress and estimated arrival</h2><p id="arrival-intro" class="obs-sub"></p><p id="arrival-note" class="obs-small"></p><div id="assessment-list"></div></section>
+    <noscript><p>The charts need JavaScript. You can still read the <a href="#definitions">milestone definitions and examples</a> or <a href="./data/observatory.json">open the published data (JSON)</a>.</p></noscript>
+    <section id="milestone-progress" class="obs-panel"><h2>How close are we to each milestone?</h2><p id="arrival-intro" class="obs-sub"></p><p id="arrival-note" class="obs-small"></p><div id="assessment-list"></div></section>
     <section id="calculations" class="obs-panel"><h2>Explore the milestone forecasts</h2><div id="calculation-visual"></div></section>
     <section id="acceleration" class="obs-panel" aria-label="Measured pace of AI" hidden></section>
     <section id="metric-charts" aria-label="Measured AI capabilities"></section>
     <section id="model-investment" aria-label="Model costs and investment"></section>
     <section id="outlook" class="obs-panel"><h2>Measurements and predictions</h2><p id="measured-lead" class="obs-measured-lead"></p><div id="indicator-forecasts"></div><div id="indicator-outcomes"></div></section>
-    <section id="atlas" class="obs-panel obs-field"><h2>Milestone field</h2><div id="observatory-field"></div></section>
+    <section id="atlas" class="obs-panel obs-field"><h2>3D map of progress</h2><div id="observatory-field"></div></section>
     <section id="definitions" class="obs-panel term-guide term-guide-full" aria-labelledby="definitions-heading" tabindex="-1" data-glossary-exclude>
       <h2 id="definitions-heading">What the terms mean</h2>
       <p class="obs-sub">General intelligence describes an ability. The other four terms name the milestones this Watch tracks.</p>
@@ -100,16 +133,16 @@
       <p class="term-sequence">Under these definitions, artificial superintelligence includes artificial general intelligence. A specialized system could begin recursive self-improvement earlier. The singularity requires separate evidence that the pace of progress has changed more widely. <a href="#atlas">Explore these connections</a>.</p>
     </section>
     <div class="obs-bottom-grid"><section id="watchdog" class="obs-panel"><h2>What changed</h2><div id="changes"></div></section><section id="oversight" class="obs-panel"><h2>Human oversight and control</h2><div id="oversight-reading"></div></section></div>
-    <section id="signals" class="obs-panel"><h2>Evidence register</h2><p class="obs-sub">Look up a measurement, the system tested and the limits of the finding. Release announcements earn no capability credit.</p><div id="register"></div></section>
+    <section id="signals" class="obs-panel"><h2>Evidence register</h2><p class="obs-sub">Search by name or topic. Open a result to see who tested it, what they found and the limits of the test. Announcing a new AI alone tells us little about its abilities.</p><div id="register"></div></section>
     <section id="trends" class="obs-panel"><h2>Measured trends</h2><p class="obs-sub">Compare monthly measurements with the predictions available in this edition.</p><div id="trend-chart"></div></section>
     <section id="leaders" class="obs-panel"><h2>Organizations and systems</h2><p class="obs-sub">Each result belongs to a particular system or study. A collection of best scores can span several different systems.</p><div id="org-list"></div></section>
     <section id="forecasts" class="obs-panel"><h2>Milestone scenarios and sources</h2><div id="arrival-method"></div><div id="forecast-list"></div><details id="countdown" class="obs-clock"><summary>Reveal the singularity countdown</summary><div id="clock-reading"></div></details><details class="obs-detail"><summary>Forecast models and historical validation</summary><div id="validation"></div></details></section>
     <section id="x-factors" class="obs-panel"><h2>Disruptions, breakthroughs and external conditions</h2><div id="risk-register"></div></section>
-    <section id="history" class="obs-panel"><h2>Assessment archive</h2><p class="obs-sub">Open an edition to inspect the evidence, decisions and forecasts as they were published.</p><div id="archive"></div></section>
+    <section id="history" class="obs-panel"><h2>Past editions</h2><p class="obs-sub">Open an edition to see what we knew and predicted at the time.</p><div id="archive"></div></section>
     <section id="methodology" class="obs-panel"><h2>How the observatory works</h2><div id="method"></div></section>
-    <noscript><p>JavaScript displays the measurements and interactive field. <a href="./data/observatory.json">Read the published assessment as JSON</a>.</p></noscript>
   </main>
   <footer class="obs-wrap obs-footer">
+    <a href="#main">Back to the dashboard menu</a>
     <section id="about" aria-labelledby="about-heading">
       <h2 id="about-heading">About Singularity Watch</h2>
       <p>How fast is AI changing, and what does that mean for people? We follow published measurements, show how they shape our forecasts, and explain where the evidence is still thin.</p>

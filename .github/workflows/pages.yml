@@ -11,14 +11,8 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: '0 0 * * *'
-      timezone: 'America/New_York'
-    - cron: '0 6 * * *'
-      timezone: 'America/New_York'
-    - cron: '0 16 * * *'
-      timezone: 'America/New_York'
-    - cron: '30 9 * * *'
-      timezone: 'America/New_York'
+    # Use UTC so the two New York clock changes never skip or repeat an instant.
+    - cron: '47 * * * *'
 
 concurrency:
   group: singularity-pages

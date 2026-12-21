@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { checkpointForRun, checkpointWindow } from '../site/checkpoint-schedule.js';
+import { checkTimes, checkpointForRun, checkpointWindow, hourlyStart } from '../site/checkpoint-schedule.js';
 import { appendRecord, assertPublishedAncestry, firstMeasurementRequest, nextRecord, readArchive } from '../scripts/checkpoint-archive.mjs';
 
 const iso = date => new Date(date).toISOString();
 const schedules = ['0 0 * * *','30 9 * * *','0 16 * * *','0 6 * * *'];
+const hourlyCron = '47 * * * *';
 const spring = '2026-03-08T13:30:00.000Z';
 const summer = '2026-07-04T13:30:00.000Z';
 const winter = '2026-11-25T14:30:00.000Z';
@@ -24,19 +25,38 @@ test('New York checkpoints retain the original calendar and add a fourth daily s
     ['2026-11-25T11:00Z',prior,winter],
     ['2026-11-26T10:59Z','2026-11-26T05:00Z','2026-11-26T11:00Z'],
     ['2026-11-26T11:00Z','2026-11-26T11:00Z','2026-11-26T14:30Z'],
-    ['2027-03-14T09:05Z','2027-03-14T05:00Z','2027-03-14T10:00Z'],
-    ['2027-11-07T07:05Z','2027-11-07T04:00Z','2027-11-07T11:00Z'],
+    ['2026-12-21T14:29Z','2026-12-21T11:00Z','2026-12-21T14:30Z'],
+    ['2026-12-21T17:46:59.999Z','2026-12-21T14:30Z','2026-12-21T17:47Z'],
   ]) assert.deepEqual(checkpointWindow(stamp), {previous:iso(prev),next:iso(next)});
-  const slots = [];
-  let time = '2027-03-12T05:00Z';
-  for(let i=0;i<16;i++) { const window=checkpointWindow(time);slots.push(window.previous);time=window.next; }
-  assert.equal(new Set(slots).size,16);
-  assert.equal(slots.at(-1),'2027-03-15T20:00:00.000Z');
-  const workflow = awaitFile => awaitFile.match(/- cron: '(.*?)'/g).map(row=>row.slice(9,-1)).sort();
-  return readFile(new URL('../.github/workflows/pages.yml',import.meta.url),'utf8').then(source=>{
-    assert.deepEqual(workflow(source),[...schedules].sort());
-    assert.equal(source.match(/timezone: 'America\/New_York'/g).length,4);
-  });
+});
+
+test('the workflow and public schedule share a single hourly UTC cadence from the cutover', async () => {
+  const source = await readFile(new URL('../.github/workflows/pages.yml',import.meta.url),'utf8');
+  assert.deepEqual([...source.matchAll(/- cron: '(.*?)'/g)].map(match => match[1]), [hourlyCron]);
+  assert.doesNotMatch(source, /timezone:/);
+  assert.equal(hourlyStart, iso('2026-12-21T17:47Z'));
+  assert.deepEqual(checkTimes, Array.from({length:24}, (_, i) => String(i).padStart(2,'0') + ':47'));
+  for (const [stamp, prev, next] of [
+    [hourlyStart, hourlyStart, '2026-12-21T18:47Z'],
+    ['2026-12-21T21:00Z','2026-12-21T20:47Z','2026-12-21T21:47Z'],
+    ['2026-12-22T05:00Z','2026-12-22T04:47Z','2026-12-22T05:47Z'],
+    ['2027-03-14T03:05-04:00','2027-03-14T01:47-05:00','2027-03-14T03:47-04:00'],
+    ['2027-11-07T01:05-05:00','2027-11-07T01:47-04:00','2027-11-07T01:47-05:00'],
+    ['2027-11-07T01:48-05:00','2027-11-07T01:47-05:00','2027-11-07T02:47-05:00'],
+  ]) assert.deepEqual(checkpointWindow(stamp), {previous:iso(prev),next:iso(next)});
+});
+
+test('hourly jobs can run late in their original window but cannot backfill or duplicate a reading', () => {
+  const options = {event:'schedule', cron:hourlyCron, createdAt:'2026-12-21T18:03Z', now:'2026-12-21T18:46:59.999Z'};
+  assert.equal(checkpointForRun(options), hourlyStart);
+  for (const change of [{event:'push'}, {event:'workflow_dispatch'}, {cron:schedules[2]},
+    {createdAt:'2026-12-21T17:46Z'}, {now:'2026-12-21T18:47Z'}, {now:'2026-12-22T18:05Z'}]) {
+    assert.equal(checkpointForRun({...options, ...change}), null);
+  }
+  const previous = [{kind:'official',checkpointAt:hourlyStart}];
+  assert.equal(nextRecord(previous, checkpointForRun(options)), null);
+  const afterGap = checkpointForRun({...options,createdAt:'2026-12-21T21:52Z',now:'2026-12-21T22:03Z'});
+  assert.deepEqual(nextRecord(previous, afterGap), {kind:'official', checkpointAt:iso('2026-12-21T21:47Z')});
 });
 
 test('only the original scheduled event can consume its unexpired slot, including a delayed run', () => {
@@ -65,6 +85,16 @@ function makeRecord(checkpointAt,kind,previousSha256=null) {
       forecasts:ids.map(id=>({id,status:'Not reliably estimable',centralDate:null,range:null}))},
     signals:{checkedAt:checkpointAt,metrics:[{id:'reliability',status:'live',value:1}],sources:[]},companion:{}};
 }
+test('archive validation accepts the last daily and first hourly records in one chain', async t => {
+  const root = await temp(t);
+  const lastDaily = iso('2026-12-21T14:30Z');
+  await appendRecord(root, makeRecord(lastDaily, 'official'));
+  const [prior] = await readArchive(root);
+  await appendRecord(root, makeRecord(hourlyStart, 'official', prior.sha256));
+  const records = await readArchive(root);
+  assert.deepEqual(records.map(r => r.checkpointAt), [lastDaily, hourlyStart]);
+  await assert.rejects(appendRecord(root, makeRecord(iso('2026-12-21T21:00Z'), 'official', records[1].sha256)));
+});
 test('one commissioning edition survives static code pushes; official slots append once with retained original bytes',async t=>{
   const root=await temp(t);
   assert.deepEqual(nextRecord([],null),{kind:'commissioning',checkpointAt:null});

@@ -136,7 +136,7 @@ export function drawLadder(host, ladder, {width, now, animate = false}) {
     const at = fixed(x(now));
     const here = svg('g', {class: 'here'});
     here.append(svg('line', {x1: at, x2: at, y1: top - 6, y2: bottom}));
-    here.append(svg('text', {x: Math.min(Math.max(at, left + 44), right - 44), y: top - 14, 'text-anchor': 'middle'}, 'We are here'));
+    here.append(svg('text', {x: Math.min(Math.max(at, left + 44), right - 44), y: top - 14, 'text-anchor': 'middle'}, 'Today'));
     root.append(here);
     if (ladder.today) items.push({kind: 'today', x: x(now), y: y(ladder.today.hours), hours: ladder.today.hours});
   }
@@ -164,8 +164,11 @@ export function drawLadder(host, ladder, {width, now, animate = false}) {
       marks.append(svg('circle', {class: 'crossing' + (stop.tested ? ' is-tested' : ''), cx: fixed(cx), cy: fixed(cy), r: compact ? 5.5 : 6}));
       const when = stop.when && !stop.due ? approxWhen(stop.when, now) : null;
       // No halo here. These dates sit on the wash, where an outline shows as a smudge.
-      if (roomy || stop.status === 'next') marks.append(svg('text', {class: 'crossing-name', x: fixed(cx + 10), y: fixed(cy + 18)},
-        when ? (compact ? when : 'around ' + when) : 'due any day'));
+      if (roomy || stop.status === 'next') {
+        const towardLeft = right - cx < (compact ? 84 : 148);
+        marks.append(svg('text', {class: 'crossing-name', x: fixed(cx + (towardLeft ? -10 : 10)), y: fixed(cy + 18),
+          'text-anchor': towardLeft ? 'end' : 'start'}, when ? (compact ? when : 'around ' + when) : 'unconfirmed'));
+      }
       items.push({kind: 'crossing', x: cx, y: cy, stop});
     }
     root.append(marks);
@@ -215,7 +218,7 @@ export function ladderRows(ladder, now) {
   for (const stop of ladder.stops) {
     if (stop.status === 'reached' || !(stop.when || stop.due)) continue;
     rows.push(stop.due
-      ? ['Due any day', stop.name, plainHours(stop.hours), 'The pace says so. Not measured yet', '']
+      ? ['Unconfirmed', stop.name, plainHours(stop.hours), 'Trend only. No test result yet.', '']
       : ['Around ' + approxWhen(stop.when, now), stop.name, plainHours(stop.hours),
         stop.tested ? 'If the pace holds' : 'If the pace holds, beyond the tested range',
         stop.earliest && stop.latest ? rangeWhen(stop.earliest, stop.latest) : '']);
@@ -275,22 +278,26 @@ export function drawField(host, field, {width, lit = null, openOnly = false}) {
   steps += 'H' + fixed(Math.min(right, x(to)));
   root.append(quiet, svg('path', {class: 'record-line' + (lit || openOnly ? ' is-dim' : ''), d: steps}), loud);
 
-  const names = svg('g', {class: 'names'}), lx = x(leader.time), ly = y(leader.score);
-  label(names, {class: 'point-name', x: fixed(lx - 10), y: fixed(ly - 10), 'text-anchor': 'end'},
-    [[fitName(leader.system, lx - 10 - left - 40, 14), {class: 'point-system'}], [', ' + Math.round(leader.score)]]);
-  root.append(names);
+  const highlighted = items.filter(item => item.on);
+  const bestItem = highlighted.reduce((winner, item) => !winner || item.point.score > winner.point.score ? item : winner, null);
+  if (bestItem) {
+    const names = svg('g', {class: 'names'}), towardLeft = bestItem.x - left > right - bestItem.x;
+    const room = Math.max(bestItem.x - left, right - bestItem.x) - 64;
+    label(names, {class: 'point-name', x: fixed(bestItem.x + (towardLeft ? -10 : 10)), y: fixed(bestItem.y - 10),
+      'text-anchor': towardLeft ? 'end' : 'start'},
+      [[fitName(bestItem.point.system, room, 14), {class: 'point-system'}], [', ' + Number(bestItem.point.score.toFixed(1))]]);
+    root.append(names);
+  }
 
   const ring = svg('circle', {class: 'field-ring', r: radius + 6, hidden: ''});
   root.append(ring);
   host.replaceChildren(root);
   return {
-    items, height,
-    records: items.filter(item => item.point.lead),
+    items, height, highlighted, best: bestItem?.point,
     // The closest lit dot in both directions, so any model can be reached.
     nearest(px, py) {
       let best = null, reach = Infinity;
-      for (const item of items) {
-        if (!item.on) continue;
+      for (const item of highlighted) {
         const gap = (item.x - px) ** 2 + (item.y - py) ** 2;
         if (gap < reach) { reach = gap; best = item; }
       }
@@ -306,5 +313,5 @@ export function drawField(host, field, {width, lit = null, openOnly = false}) {
 }
 
 export function fieldRows(field) {
-  return field.frontier.map(point => [monthYear(point.time), point.system, point.lab ?? 'Not listed', String(Math.round(point.score))]);
+  return field.frontier.map(point => [monthYear(point.time), point.system, point.lab ?? 'Not listed', String(Number(point.score.toFixed(1)))]);
 }

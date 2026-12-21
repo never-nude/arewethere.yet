@@ -88,9 +88,9 @@ test('the ladder repeats the pace model’s own trend and tested lead', () => {
   assert.ok(ladder.domain.reach >= workYear.when && ladder.domain.high > 2000 && ladder.domain.low < 0.1185);
   assert.match(ladder.summary, /grew from 7 minutes in May 2024 to 40 hours in September 2026\. If the pace holds, it reaches a work month around Jun 2027\./);
 
-  assert.deepEqual(lead, {claim: 'AI went from 3-hour tasks to a 40-hour work week in a year.'});
-  assert.equal(pace.answer, 'Task length doubles about every 111 days.');
-  assert.equal(pace.detail, 'That is roughly 10 times longer every year, and the pace has held for more than two years.');
+  assert.deepEqual(lead, {claim: 'From 3 hours to 40 hours in about a year.'});
+  assert.equal(pace.answer, 'Task length doubled about every 111 days.');
+  assert.equal(pace.detail, 'At 50% success, that works out to roughly 10 times the task length in a year. That average covers more than two years of tests. Future progress could slow down or speed up.');
   assert.deepEqual(pace.moments.map(moment => [moment.system, moment.when, moment.text]), [
     ['GPT-4o', 'May 2024', '7 minutes'], ['GPT-5', 'Aug 2025', '3 hours'], ['GPT-6 Astra', 'Sep 2026', '40 hours'],
   ]);
@@ -112,13 +112,33 @@ test('the first chart’s headline states what was measured and over how long', 
     short.outlook.pace.series = [{...series, points, publishedEstimate: undefined}];
     return buildClock({...feed, supplementalPaceOutlook: short}, now).lead.claim;
   };
-  // With a year of results behind the record, the comparison is a year wide.
-  assert.equal(claim(series.points.slice(0, 5)), 'AI went from 35-minute tasks to 6-hour tasks in a year.');
+  // Sparse releases can put the nearest comparison more than a year away.
+  assert.equal(claim(series.points.slice(0, 5)), 'From 35 minutes to 6.4 hours in 14 months.');
   // A shorter record counts its own months and never claims a year it does not have.
-  assert.equal(claim(series.points.slice(0, 2)), 'AI went from 7-minute tasks to 35-minute tasks in seven months.');
+  assert.equal(claim(series.points.slice(0, 2)), 'From 7 minutes to 35 minutes in seven months.');
   // When the first result is still the best, there is no climb to report.
   const flat = series.points.slice(0, 3).map((point, index) => index ? point : {...point, value: 50});
-  assert.equal(claim(flat), 'The best AI can now take on 50-hour tasks.');
+  assert.equal(claim(flat), 'About 50 hours at 50% success.');
+});
+
+test('task results keep the two success rates separate and update with the selected edition', () => {
+  const {taskResults} = buildClock(feed, now);
+  assert.deepEqual(taskResults.map(r => [r.success, r.duration]), [[50, '40 hours'], [80, '5.4 hours']]);
+  assert.ok(taskResults.every(r => r.range === null && r.url.startsWith('https://metr.org/') && r.published === 'Nov 20, 2026'));
+  const newest = structuredClone(bulletin);
+  const test50 = newest.outlook.pace.series.find(row => row.id === 'horizon50');
+  const next = {system: 'Newer', date: '2026-11-18', value: 48};
+  test50.points.push(next);
+  const observation = {system: next.system, referenceOn: next.date, value: next.value, source: 'METR',
+    publishedOn: test50.publishedOn, topic: 'horizon', intervalLabel: '95% interval', low: 17, high: 120};
+  const view = rows => buildClock({...feed, supplementalPaceOutlook: newest, assessment: {...feed.assessment, observations: rows}}, now);
+  assert.deepEqual(view([observation]).taskResults.map(r => [r.success, r.duration, r.range]),
+    [[50, '48 hours', '17 hours to 120 hours'], [80, '5.4 hours', null]]);
+  assert.equal(view([{...observation, publishedOn: '2024-04-20'}]).taskResults[0].range, null);
+  assert.equal(view([{...observation, topic: 'reliability'}]).taskResults[0].range, null);
+  newest.outlook.pace.series = [test50];
+  test50.sourceUrl = 'http://example.org/';
+  assert.deepEqual(view([]).taskResults.map(r => [r.success, r.url]), [[50, null]]);
 });
 
 test('the page opens with the published reference year and puts the faster path beneath it', () => {
@@ -126,9 +146,9 @@ test('the page opens with the published reference year and puts the faster path 
   assert.deepEqual(view.forecast, {
     stop: 'singularity', year: 2062, text: '2062', away: 'about 36 years away', faster: {year: 2045, text: '2045'},
   });
-  // Each scenario keeps one name wherever it appears, and it is the feed's own.
-  assert.equal(futures.find(item => item.id === 'reference').name, 'Reference scenario');
-  assert.equal(futures.find(item => item.id === 'speedup').name, 'Recent acceleration continues');
+  // Reader-facing labels change independently of the feed's scenario names.
+  assert.equal(futures.find(item => item.id === 'reference').name, 'Main estimate');
+  assert.equal(futures.find(item => item.id === 'speedup').name, 'Faster progress');
 
   const outlook = change => {
     const next = structuredClone(bulletin);
@@ -155,10 +175,10 @@ test('a crossing date that has passed is reported as due and never as a forecast
   assert.equal(workMonth.due, true);
   assert.equal(workYear.due, false);
   assert.ok(ladder.today.hours > 167 && ladder.today.hours < 2000);
-  assert.match(ladder.summary, /The pace says a work month is due, and no measurement has reached it yet\.$/);
+  assert.match(ladder.summary, /The trend suggested a work month by now\. Tests have yet to confirm it\.$/);
   assert.doesNotMatch(ladder.summary, /Jun 2027/);
   assert.deepEqual(ladderRows(ladder, later).slice(-2), [
-    ['Due any day', 'A work month', '167 hours', 'The pace says so. Not measured yet', ''],
+    ['Unconfirmed', 'A work month', '167 hours', 'Trend only. No test result yet.', ''],
     ['Around Jul 2028', 'A work year', '2,000 hours', 'If the pace holds, beyond the tested range', 'Oct 2027 to Mar 2029'],
   ]);
 });
@@ -236,7 +256,7 @@ test('workplace studies keep their own numbers', () => {
   assert.deepEqual(work.map(effect => effect.id), ['service-issues-resolved', 'developer-completion-time', 'openai-unassisted-tasks']);
   assert.equal(work[0].say.join(''), 'Support agents with an AI helper resolved 15% more customer issues an hour.');
   assert.deepEqual(work[1].rows.map(row => row.text), ['100 minutes', '119 minutes']);
-  assert.equal(work[2].say.join(''), 'At one AI lab, AI now finishes 35 in 100 research tasks on its own, up from 13 seven months earlier.');
+  assert.equal(work[2].say.join(''), 'In October 2026, OpenAI estimated that AI could finish 35 in 100 selected research tasks on its own, up from 13 seven months earlier.');
   for (const effect of work) {
     assert.match(effect.url, /^https:\/\//);
     assert.ok(effect.scope.length > 40);
@@ -247,6 +267,7 @@ test('workplace studies keep their own numbers', () => {
 test('thin or missing evidence leaves gaps and never invents a forecast', () => {
   const empty = buildClock({assessment: {checkpointAt, forecasts: [], observations: []}, currentRecord: {checkpointAt}}, now);
   assert.equal(empty.ladder, null);
+  assert.deepEqual(empty.taskResults, []);
   assert.equal(empty.pace, null);
   assert.deepEqual(empty.stops, []);
   assert.deepEqual(empty.work, []);

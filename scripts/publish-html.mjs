@@ -1,3 +1,8 @@
+import {readingList} from '../site/reading.js';
+import {glossaryEntries} from '../site/front-glossary.js';
+import {homeReading, dailyBrief} from '../site/home-reading.js';
+import {reviewedResults} from '../site/reviewed-results.js';
+import ledger from '../src/observatory-ledger.json' with {type:'json'};
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile, readdir, writeFile} from 'node:fs/promises';
@@ -20,12 +25,35 @@ function replaceSlot(html, name, content) {
   return html.replace(slot, () => content);
 }
 
-// Keep the published year in the same elements that the live clock updates.
-function homeReading(forecast, headline) {
+// Keep the dates readable even before the live charts load.
+function homeForecast(forecast, headline, reading) {
   const kind = !forecast ? 'summary' : forecast.year === null ? 'long' : 'year';
-  return `<p class="big" id="big" data-kind="${kind}">${htmlText(forecast?.text ?? headline)}</p>
-          <p class="call" id="call"${forecast ? '' : ' hidden'}><span class="key-pin is-experts" aria-hidden="true"></span><span><b>Reference scenario</b><span id="big-away">${forecast?.away ? ', ' + htmlText(forecast.away) : ''}</span></span></p>
-          <p class="also" id="also"${forecast?.faster ? '' : ' hidden'}><span class="key-mark" aria-hidden="true"></span><span><b id="also-year">${htmlText(forecast?.faster?.text ?? '')}</b> if recent acceleration continues</span></p>`;
+  return `<div class="home-axis" id="home-axis" aria-hidden="true"${reading.main == null ? ' hidden' : ''}>
+            <span id="axis-start">${reading.from}</span><span id="axis-end">${reading.end}</span>
+          </div>
+          <div class="home-primary" style="--position:${reading.main ?? 0}%">
+            <p class="big" id="big" data-kind="${kind}">${htmlText(forecast?.text ?? headline)}</p>
+            <p class="call" id="call"${forecast ? '' : ' hidden'}><b>Main estimate</b><span id="big-away">${forecast?.away ? ', ' + htmlText(forecast.away) : ''}</span></p>
+          </div>
+          <p class="also" id="also" style="--position:${reading.alternative ?? 0}%"${forecast?.faster ? '' : ' hidden'}><b id="also-year">${htmlText(forecast?.faster?.text ?? '')}</b> <span>If progress keeps speeding up</span></p>`;
+}
+
+// Dated editorial notes can appear between scheduled assessments without
+// changing a single byte of the current forecast or its historical archive.
+function reviewedNotes() {
+  const {puzzles, math} = reviewedResults(ledger.observations);
+  if (!puzzles || !math || !Number.isInteger(math.jointSolutions)) return '';
+  const {standard, adapter} = puzzles;
+  const reviewedOn = new Intl.DateTimeFormat('en-US', {month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
+  const date = result => reviewedOn.format(Date.parse(result.retrievedAt));
+  return `<div class="review-columns">
+    <article><h3>Same AI, different scores</h3>
+    <p>${htmlText(standard.system)} scored <b>${standard.value}%</b> on interactive puzzles with the standard setup and <b>${adapter.value}%</b> with the maker’s custom setup. How people set up a test can change the result.</p>
+    <p><a href="${htmlText(standard.sourceUrl)}">ARC Prize results</a> · Reviewed ${date(standard)}</p></article>
+    <article><h3>Who solved the math problem?</h3>
+    <p>Researchers credit AI alone with solving <b>${math.value} ${htmlText(math.unit)}</b>. People working with AI solved another <b>${math.jointSolutions}</b>. These results tell us little about how AI would do in other fields.</p>
+    <p><a href="${htmlText(math.sourceUrl)}">Epoch AI’s problem list</a> · Reviewed ${date(math)}</p></article>
+  </div>`;
 }
 
 function publishForecast(html, page, feed) {
@@ -34,14 +62,33 @@ function publishForecast(html, page, feed) {
   const {headline, range} = singularityReference(assessment, outlook);
   const summary = [headline + '.', range].filter(Boolean).join(' ');
   if (page === 'index.html') {
-    const {forecast} = buildClock(feed, Date.parse(assessment.checkpointAt));
-    html = replaceSlot(html, 'published-forecast', homeReading(forecast, headline));
-    html = replaceSlot(html, 'published-range', htmlText(range));
+    const view = buildClock(feed, Date.parse(assessment.checkpointAt));
+    const reading = homeReading(view, outlook, range);
+    const brief = dailyBrief(view, outlook);
+    const stories = readingList(feed.reporting);
+    html = replaceSlot(html, 'reading-count', stories.label);
+    html = replaceSlot(html, 'reading-list', stories.markup);
+    html = replaceSlot(html, 'report-date', htmlText(brief.date));
+    html = replaceSlot(html, 'report-headline', htmlText(brief.headline));
+    html = replaceSlot(html, 'comparison', htmlText(brief.comparison));
+    html = replaceSlot(html, 'published-answer', view.arrived ? 'Researchers have verified all the steps we track.' : 'So far, we haven’t seen clear evidence of the singularity.');
+    if (brief.example?.url) html = html.replace(/(id="example-link" href=")[^"]+"/, (_, prefix) => prefix + htmlText(brief.example.url) + '"');
+    if (!brief.example) html = html.replace('id="daily-example"', 'id="daily-example" hidden');
+    html = replaceSlot(html, 'example-difference', htmlText(brief.example?.improvement ?? ''));
+    html = replaceSlot(html, 'example-year', htmlText(String(brief.example?.year ?? '')));
+    html = replaceSlot(html, 'example-bars', (brief.example?.rows ?? []).map(row =>
+      `<div><span>${htmlText(row.label)}</span><i aria-hidden="true" style="--share:${row.share*100}%"></i><b>${row.value}</b></div>`).join(''));
+    html = replaceSlot(html, 'dictionary', glossaryEntries.map(({name, aliases, description}) =>
+      `<div data-aliases="${htmlText(aliases.join('|'))}"><dt>${htmlText(name)}</dt><dd>${htmlText(description)}</dd></div>`).join(''));
+    html = replaceSlot(html, 'published-forecast', homeForecast(view.forecast, headline, reading));
+    html = replaceSlot(html, 'published-range', htmlText(reading.spread));
+    html = replaceSlot(html, 'published-why', htmlText(reading.why));
+    html = replaceSlot(html, 'reviewed-results', reviewedNotes());
   } else {
     html = replaceSlot(html, 'published-forecast', htmlText(summary));
   }
   const edition = assessment.checkpointAt;
-  html = replaceSlot(html, 'edition-time', 'Evidence edition · <time datetime="' + htmlText(edition) + '">' +
+  html = replaceSlot(html, 'edition-time', 'Last update <time datetime="' + htmlText(edition) + '">' +
     editionTime.format(new Date(edition)) + '</time>');
 
   const jsonUrl = origin + 'data/observatory.json';
@@ -56,7 +103,7 @@ function publishForecast(html, page, feed) {
         distribution: {'@type': 'DataDownload', contentUrl: jsonUrl, encodingFormat: 'application/json'}},
     ],
   };
-  html = html.replace(/(<meta (?:name|property)="(?:description|og:description|twitter:description)" content=")/g,
+  if (page !== 'index.html') html = html.replace(/(<meta (?:name|property)="(?:description|og:description|twitter:description)" content=")/g,
     (_, prefix) => prefix + htmlText(headline) + '. ');
   return html.replace('</head>', '  <script type="application/ld+json">' + scriptJson(graph) + '</script>\n</head>');
 }

@@ -1,5 +1,6 @@
 .glossary-term {
   text-decoration: underline dotted currentColor;
+  text-decoration-color: color-mix(in srgb, currentColor 75%, transparent);
   text-decoration-thickness: 1px;
   text-underline-offset: .18em;
 }
@@ -12,14 +13,14 @@
   position: fixed;
   box-sizing: border-box;
   z-index: 20;
-  width: min(280px, calc(100vw - 20px));
+  width: min(330px, calc(100vw - 20px));
   padding: 10px 12px;
   border: 1px solid #766195;
   border-radius: 9px;
   background: #231b33;
   box-shadow: 0 8px 24px #0b0813aa;
-  color: var(--ink);
-  font: 400 14px/1.5 Geist, system-ui, sans-serif;
+  color: var(--ink, #f1edf9);
+  font: 400 1rem/1.5 Geist, system-ui, sans-serif;
 }
 
 .glossary-popup strong { display: block; margin-bottom: 3px; color: #e3d2ff; font-weight: 660; }

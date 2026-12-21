@@ -55,7 +55,11 @@ export function homeLinkDestination(url, hasHomeTarget) {
 // Charts become visible after the edition is rendered. Restore anchors against the finished layout.
 export function settleHomeFragment() {
   const target = document.getElementById(fragment(location));
-  if (target && !target.closest('[hidden]')) target.scrollIntoView({behavior: 'instant'});
+  if (!target || target.closest('[hidden]')) return;
+  for (let node = target; node; node = node.parentElement) {
+    if (node.tagName === 'DETAILS') node.open = true;
+  }
+  target.scrollIntoView({behavior: 'instant'});
 }
 
 function followHomeLink() {
@@ -72,6 +76,8 @@ function followHomeLink() {
 }
 
 export function installHomeLinks() {
-  window.addEventListener('hashchange', followHomeLink);
+  window.addEventListener('hashchange', () => {
+    if (followHomeLink()) settleHomeFragment();
+  });
   return followHomeLink();
 }

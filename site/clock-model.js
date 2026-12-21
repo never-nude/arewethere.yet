@@ -98,10 +98,32 @@ export function yearsAway(year, nowYear) {
 }
 
 function readSeries(assessment, outlook) {
-  const published = outlook?.pace?.series?.find(row => row.id === 'horizon50');
-  if (published?.points?.length) return published;
-  try { return taskPace(assessment).series.find(row => row.id === 'horizon50') ?? null; }
-  catch { return null; }
+  const published = outlook?.pace?.series;
+  if (published?.some(row => row.id === 'horizon50' && row.points?.length)) return published;
+  try { return taskPace(assessment).series; }
+  catch { return []; }
+}
+
+// Keep the two METR tests separate. Each record and its uncertainty must come
+// from the same edition, system, report and release as the corresponding dot.
+function taskResults(series, assessment) {
+  return [50, 80].flatMap(success => {
+    const test = series.find(row => row.id === 'horizon' + success);
+    const points = test?.points?.filter(point => Number.isFinite(Date.parse(point.date)) &&
+      Number.isFinite(point.value) && point.value > 0);
+    if (!points?.length) return [];
+    const best = points.reduce((a, b) => a.value >= b.value ? a : b);
+    const observation = assessment.observations?.find(row => row.source === 'METR' &&
+      row.topic === (success === 50 ? 'horizon' : 'reliability') && row.system === best.system &&
+      row.referenceOn === best.date && row.publishedOn === test.publishedOn && row.value === best.value);
+    const range = observation?.low > 0 && observation.low <= best.value && Number.isFinite(observation.high) &&
+      observation.high >= best.value && observation.intervalLabel?.startsWith('95%')
+      ? plainHours(observation.low) + ' to ' + plainHours(observation.high) : null;
+    return [{
+      success, system: best.system, duration: plainHours(best.value), range, url: safeLink(test.sourceUrl),
+      published: Number.isFinite(Date.parse(test.publishedOn)) ? dayMonthYear(Date.parse(test.publishedOn)) : null,
+    }];
+  });
 }
 
 function highest(points) {
@@ -174,9 +196,9 @@ function buildLadder(series, now) {
   const top = stops.at(-1);
   const reach = Math.min(Math.max(top.when ?? now + 1.5 * yearMs, now + 0.5 * yearMs), now + 6 * yearMs);
   const next = stops.find(stop => stop.status === 'next');
-  let summary = 'The longest task the best AI can finish on its own grew from ' + plainHours(first.hours) + ' in ' +
+  let summary = 'At 50% success, the estimated task length grew from ' + plainHours(first.hours) + ' in ' +
     monthLong.format(first.time) + ' to ' + plainHours(record.hours) + ' in ' + monthLong.format(record.time) + '.';
-  if (next?.due) summary += ' The pace says ' + next.name.toLowerCase() + ' is due, and no measurement has reached it yet.';
+  if (next?.due) summary += ' The trend suggested ' + next.name.toLowerCase() + ' by now. Tests have yet to confirm it.';
   else if (next?.when) summary += ' If the pace holds, it reaches ' + next.name.toLowerCase() + ' around ' + approxWhen(next.when, now) + '.';
 
   return {
@@ -194,11 +216,11 @@ function buildLead(ladder) {
   const {points, record} = ladder;
   const earlier = points.filter(point => point.time <= record.time - yearMs);
   const prior = earlier.length ? highest(earlier) : points[0] === record ? null : points[0];
-  if (!prior || taskPhrase(prior.hours) === taskPhrase(record.hours)) return {claim: 'The best AI can now take on ' + taskPhrase(record.hours, true) + '.'};
+  if (!prior || taskPhrase(prior.hours) === taskPhrase(record.hours)) return {claim: 'About ' + plainHours(record.hours) + ' at 50% success.'};
   const months = Math.max(1, Math.round((record.time - prior.time) / (monthDays * dayMs)));
   return {
-    claim: 'AI went from ' + taskPhrase(prior.hours) + ' to ' + taskPhrase(record.hours, true) + ' in ' +
-      (earlier.length ? 'a year' : count(months) + (months === 1 ? ' month' : ' months')) + '.',
+    claim: 'From ' + plainHours(prior.hours) + ' to ' + plainHours(record.hours) + ' in ' +
+      (months >= 11 && months <= 13 ? 'about a year' : count(months) + (months === 1 ? ' month' : ' months')) + '.',
   };
 }
 
@@ -218,10 +240,11 @@ function buildPace(ladder) {
     : count(Math.max(1, Math.round(held * 12))) + ' months';
   return {
     doublingDays: Math.round(trend.doublingDays),
-    answer: 'Task length doubles about every ' + whole.format(trend.doublingDays) + ' days.',
-    detail: 'That is roughly ' + (perYear >= 9.5 ? whole : tenth).format(perYear) + ' times longer every year' + (trend.supported
-      ? ', and the pace has held for ' + span + '.'
-      : '. Later results have yet to confirm that the pace is steady.'),
+    answer: 'Task length doubled about every ' + whole.format(trend.doublingDays) + ' days.',
+    detail: 'At 50% success, that works out to roughly ' + (perYear >= 9.5 ? whole : tenth).format(perYear) +
+      ' times the task length in a year. ' + (trend.supported
+        ? 'That average covers ' + span + ' of tests. Future progress could slow down or speed up.'
+        : 'Later results have yet to confirm that pattern.'),
     moments,
   };
 }
@@ -249,11 +272,11 @@ const plainStops = {
 
 // The published scenarios, under names a reader can choose between.
 export const futures = Object.freeze([
-  {id: 'faster', name: 'Fastest case', match: /^faster/i},
-  {id: 'speedup', name: 'Recent acceleration continues', match: /acceleration/i},
-  {id: 'reference', name: 'Reference scenario', match: /^reference/i},
-  {id: 'slower', name: 'Slowest case', match: /^slower/i},
-  {id: 'never', name: 'It never comes', match: /never|stalled/i},
+  {id: 'faster', name: 'Earliest estimate', match: /^faster/i},
+  {id: 'speedup', name: 'Faster progress', match: /acceleration/i},
+  {id: 'reference', name: 'Main estimate', match: /^reference/i},
+  {id: 'slower', name: 'Slower progress', match: /^slower/i},
+  {id: 'never', name: 'Progress stalls', match: /never|stalled/i},
 ]);
 
 // What must be shown before a moment counts as reached, in plain words.
@@ -364,7 +387,7 @@ const effects = {
     if (!(impact.fromValue > 0 && impact.toValue > 0 && to > from)) return false;
     const months = Math.max(1, Math.round((to - from) / (monthDays * dayMs)));
     return {
-      say: ['At one AI lab, AI now finishes ', whole.format(impact.toValue) + ' in 100', ' research tasks on its own, up from ' +
+      say: ['In ' + monthLong.format(to) + ', OpenAI estimated that AI could finish ', whole.format(impact.toValue) + ' in 100', ' selected research tasks on its own, up from ' +
         whole.format(impact.fromValue) + ' ' + count(months) + (months === 1 ? ' month' : ' months') + ' earlier.'],
       unit: 'research tasks finished without help',
       rows: [{label: monthLong.format(from), value: impact.fromValue, text: whole.format(impact.fromValue) + ' in 100'},
@@ -404,12 +427,12 @@ const growth = Object.freeze([
 export const dials = Object.freeze([
   {id: 'build', part: 'compute', name: 'Data centres', about: 'The buildings that hold the computers. A big one takes about two years to put up.', stops: growth, start: 2},
   {id: 'chips', part: 'compute', name: 'Chips and minerals', about: 'Rare minerals such as gallium and germanium go into the chips. Copper goes into the wiring.', stops: growth, start: 2},
-  {id: 'money', part: 'compute', name: 'Money', about: 'Each gigawatt-size site costs tens of billions of dollars.', stops: growth, start: 2},
-  {id: 'power', part: 'compute', name: 'Electricity', about: 'A large site draws as much power as a city.', stops: growth, start: 2},
+  {id: 'money', part: 'compute', name: 'Money', about: 'Funding for new buildings, equipment and power supplies.', stops: growth, start: 2},
+  {id: 'power', part: 'compute', name: 'Electricity', about: 'Power to run the computers and keep them cool.', stops: growth, start: 2},
   {id: 'ideas', part: 'methods', name: 'New ideas', about: 'Smarter methods get more out of the same computers.', stops: growth, start: 2},
-  {id: 'self', part: 'methods', name: 'AI doing AI research', about: 'AI helping to design its own successors.', start: 0,
+  {id: 'self', part: 'methods', name: 'AI helping researchers', about: 'AI helps people design the next generation of AI.', start: 0,
     stops: Object.freeze([{value: 1, label: 'As much as now'}, {value: 2, label: 'Twice as much'}, {value: 4, label: 'Four times as much'}])},
-  {id: 'pause', part: 'rules', name: 'A pause on bigger AI', about: 'Governments or labs agree to stop scaling up for a while.', start: 0,
+  {id: 'pause', part: 'rules', name: 'A pause in development', about: 'Governments or labs put larger AI projects on hold.', start: 0,
     stops: Object.freeze([{value: 0, label: 'None'}, {value: 1, label: '1 year'}, {value: 2, label: '2 years'}, {value: 5, label: '5 years'}])},
 ]);
 
@@ -419,8 +442,8 @@ export const dials = Object.freeze([
 export const whatIfShown = 3;
 export const whatIfQuestions = Object.freeze([
   {id: 'fewer-minerals', ask: 'fewer rare minerals are mined?', set: {chips: 1}},
-  {id: 'double-build', ask: 'data centres go up twice as fast?', set: {build: 4, chips: 4, money: 4, power: 4}},
-  {id: 'pause', ask: 'governments pause it for two years?', set: {pause: 2}},
+  {id: 'double-build', ask: 'labs build and power twice as many data centres?', set: {build: 4, chips: 4, money: 4, power: 4}},
+  {id: 'pause', ask: 'governments pause AI development for two years?', set: {pause: 2}},
   {id: 'more-minerals', ask: 'more rare minerals are mined?', set: {chips: 4}},
   {id: 'no-build', ask: 'data centres stop going up?', set: {build: 0}},
   {id: 'factories', ask: 'the main chip factories go offline?', set: {chips: 0}},
@@ -529,7 +552,8 @@ export function buildClock(feed, now = Date.now()) {
   const assessment = feed?.assessment;
   if (!assessment) throw new Error('The published assessment is missing.');
   const {outlook} = selectOutlook(assessment, feed);
-  const ladder = buildLadder(readSeries(assessment, outlook), now);
+  const series = readSeries(assessment, outlook);
+  const ladder = buildLadder(series.find(row => row.id === 'horizon50'), now);
   const stops = buildStops(outlook, assessment);
   const arrival = stops.find(stop => stop.id === 'singularity') ?? null;
   const horizonYear = Number.isInteger(outlook?.horizonYear) ? outlook.horizonYear : 2100;
@@ -541,6 +565,7 @@ export function buildClock(feed, now = Date.now()) {
     forecast: buildForecast(arrival, arrived, horizonYear, nowYear),
     edition: Number.isFinite(Date.parse(assessment.checkpointAt)) ? assessment.checkpointAt : null,
     lead: ladder ? buildLead(ladder) : null,
+    taskResults: taskResults(series, assessment),
     ladder,
     pace: ladder ? buildPace(ladder) : null,
     doubling: ladder ? buildDoubling(ladder, now) : null,

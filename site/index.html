@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#100e1a">
-  <title>Singularity Watch · The singularity forecast</title>
-  <meta name="description" content="Follow measured changes in AI, compare four milestone forecasts, and see how different assumptions affect the timeline.">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#faf9f5">
+  <title>Are we there yet? · Singularity Watch</title>
+  <meta name="description" content="See what AI can do today, what the singularity means and why forecasts differ.">
   <link rel="canonical" href="https://arewethereyet.now/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Singularity Watch">
-  <meta property="og:title" content="Singularity Watch · The singularity forecast">
-  <meta property="og:description" content="Follow measured changes in AI, compare four milestone forecasts, and see how different assumptions affect the timeline.">
+  <meta property="og:title" content="Are we there yet? · Singularity Watch">
+  <meta property="og:description" content="See what AI can do today, what the singularity means and why forecasts differ.">
   <meta property="og:url" content="https://arewethereyet.now/">
   <meta property="og:image" content="https://arewethereyet.now/assets/singularity-watch-card.png?v=4">
   <meta property="og:image:type" content="image/png">
@@ -19,8 +19,8 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Are we there yet? A violet hourglass holds pale sand above a cascade of colorful geometric grains. Singularity Watch.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Singularity Watch · The singularity forecast">
-  <meta name="twitter:description" content="Follow measured changes in AI, compare four milestone forecasts, and see how different assumptions affect the timeline.">
+  <meta name="twitter:title" content="Are we there yet? · Singularity Watch">
+  <meta name="twitter:description" content="See what AI can do today, what the singularity means and why forecasts differ.">
   <meta name="twitter:image" content="https://arewethereyet.now/assets/singularity-watch-card.png?v=4">
   <meta name="twitter:image:alt" content="Are we there yet? A violet hourglass holds pale sand above a cascade of colorful geometric grains. Singularity Watch.">
   <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg?v=4">
@@ -39,54 +39,113 @@
 <body class="homepage">
   <a class="skip" href="#main">Skip to main content</a>
   <header class="top"><div class="wrap">
-    <a href="./" class="mark"><img src="./favicon.svg?v=4" height="28" width="28" alt=""> Singularity Watch</a>
+    <a href="./" class="mark"><img src="./favicon.svg?v=4" height="28" width="28" alt=""> Are we there yet?</a>
     <div class="page-tools"><nav class="view-switch" aria-label="Site views"><a href="./" aria-current="page">At a glance</a><a href="./dashboard.html">Full dashboard</a></nav><site-language-menu></site-language-menu></div>
   </div></header>
   <main id="main" class="wrap" tabindex="-1">
     <section id="countdown" class="hero" aria-labelledby="answer">
       <div class="hero-main">
-        <p class="status" id="status" hidden>Are we there yet? <b id="reply"></b></p>
-        <h1 id="answer">When might the singularity arrive?</h1>
+        <p class="report-date" id="report-date"><!-- report-date --><!-- /report-date --></p>
+        <h1 id="answer"><!-- report-headline -->A look at AI progress.<!-- /report-headline --></h1>
+        <p class="status" id="status"><span id="reply"><!-- published-answer --><!-- /published-answer --></span> <span id="comparison"><!-- comparison --><!-- /comparison --></span></p>
+        <p class="meaning" id="meaning">We’re watching for the point when artificial intelligence (AI) helps build better AI, over and over, and discoveries speed up across society. That idea is called the <strong>singularity</strong>.</p>
+      </div>
+      <aside class="daily-example" id="daily-example" aria-labelledby="example-heading">
+        <h2 id="example-heading">AI in everyday life</h2>
+        <p>At one company, customer service staff using AI solved <strong id="example-difference"><!-- example-difference --><!-- /example-difference --></strong> problems per hour on average.</p>
+        <figure>
+          <figcaption>Problems solved in the same amount of time</figcaption>
+          <div id="example-bars"><!-- example-bars --><!-- /example-bars --></div>
+        </figure>
+        <p class="example-source">Illustration based on <a id="example-link" href="https://academic.oup.com/qje/article/140/2/889/7990658">a <span id="example-year"><!-- example-year --><!-- /example-year --></span> study</a>. Results vary by job.</p>
+      </aside>
+      <div class="home-update" data-glossary-exclude>
+        <p class="stamp" id="stamp"><!-- edition-time -->Published assessment<!-- /edition-time --></p>
+        <a href="./dashboard.html#history">Update history</a>
+      </div>
+      <p class="notice" id="notice" role="status" hidden></p>
+    </section>
+    <p class="front-term-hint">Choose a word with a dotted underline to see what it means.</p>
+    <details class="report-fold" id="reporting">
+      <summary><span>What are journalists reporting? <span class="reading-count" id="reading-count"><!-- reading-count --><!-- /reading-count --></span></span></summary>
+      <div class="reading-intro">
+        <p>These stories help us understand where AI works and where it falls short. Each link opens the original article. Some publishers ask for a subscription.</p>
+        <p>We match reporters’ names to lists of journalists at each publication. The notes below the headlines are ours. A story can raise a question. Changing the forecast takes verifiable evidence.</p>
+      </div>
+      <div id="reading-picker" hidden>
+        <label for="reading-topic">Show articles about</label>
+        <select id="reading-topic"><option value="">All topics</option></select>
+      </div>
+      <div id="reading-list" data-glossary-exclude><!-- reading-list --><!-- /reading-list --></div>
+      <p id="reading-empty" role="status" hidden>No recent articles on this topic. Select “All topics” to see the rest.</p>
+      <button id="reading-more" type="button" aria-expanded="false" aria-controls="reading-list" hidden>Show more articles</button>
+    </details>
+    <details class="report-fold" id="outlook-details">
+      <summary>When could the singularity happen?</summary>
+      <div class="hero-side">
+        <p>These are possibilities based on expert surveys. Nobody knows for sure when, or even if, this will happen.</p>
         <div class="forecast" id="forecast" data-stop="singularity">
           <!-- published-forecast --><p>Read the <a href="./data/observatory.json">published forecast</a>.</p><!-- /published-forecast -->
         </div>
         <p class="home-range" id="home-range"><!-- published-range --><!-- /published-range --></p>
+        <details class="home-reason">
+          <summary>Where do the dates come from?</summary>
+          <p id="home-why"><!-- published-why --><!-- /published-why --></p>
+          <a href="./dashboard.html#calculations">See the full calculation</a>
+        </details>
+        <details id="home-countdown" class="home-countdown" hidden>
+          <summary>Countdown to the main estimate</summary>
+          <div class="home-time-parts" role="timer" aria-label="Time until the middle of the forecast year" aria-live="off"></div>
+          <p class="home-clock-note">The estimate gives only a year. The clock counts to July 1, the middle of that year.</p>
+        </details>
       </div>
-      <div class="hero-side">
-        <p class="meaning" id="meaning">Here, the singularity means AI helps build better successors and that cycle keeps speeding up technological progress beyond the lab. The reference year uses the Watch’s central assumptions. <span id="meaning-count">It is one of <a href="#definitions" id="meaning-link">four milestones</a> tracked here.</span></p>
-        <p class="stamp" id="stamp"><!-- edition-time -->Published assessment<!-- /edition-time --></p>
-        <div id="home-countdown" class="home-countdown" hidden>
-          <p>Countdown to the reference year</p>
-          <div class="home-time-parts" role="timer" aria-label="Time until the reference date" aria-live="off"></div>
-          <p class="home-clock-note">The clock uses July 1 at 00:00 <bdi translate="no">UTC</bdi> as the midpoint of the forecast year.</p>
-        </div>
-        <nav class="home-guide-links" aria-label="Understand the forecast"><a href="./dashboard.html#calculations">How the forecast is calculated</a> <a href="#definitions">Term definitions</a></nav>
-      </div>
-      <p class="notice" id="notice" role="status" hidden></p>
-      <noscript><p class="notice">The interactive charts use JavaScript. You can read the <a href="./data/observatory.json">published measurements</a> or visit the <a href="./dashboard.html#history">assessment archive</a>.</p></noscript>
-    </section>
+    </details>
+    <details class="report-fold" id="evidence-details">
+      <summary>What can AI do today?</summary>
+      <nav class="home-guide-links" aria-label="Explore the charts">
+        <a href="#ladder">Test results</a>
+        <span id="meaning-count"><a href="#stops" id="meaning-link">Four milestones</a></span>
+        <a href="#whatif">Try a forecast</a>
+        <a href="#pace">Pace of progress</a>
+        <a href="#field">Compare AI tools</a>
+        <a href="#work">AI at work</a>
+      </nav>
+      <noscript><p class="notice">Interactive charts need JavaScript. The forecast, research highlights and glossary are available without it.</p></noscript>
     <!-- clock-section ladder -->
     <!-- clock-section stops -->
     <!-- clock-section whatif -->
     <!-- clock-section pace -->
     <!-- clock-section field -->
     <p class="home-section-link"><a href="./dashboard.html#model-catalog">Search the full model rankings</a></p>
+    <aside class="home-research" id="recent-research" aria-labelledby="review-heading">
+      <h2 id="review-heading">What can one test tell us?</h2>
+      <!-- reviewed-results --><!-- /reviewed-results -->
+    </aside>
     <!-- clock-section work -->
+    </details>
+    <details class="report-fold" id="dictionary">
+      <summary>What do these words mean?</summary>
     <section id="definitions" class="band term-guide" aria-labelledby="definitions-heading" tabindex="-1" data-glossary-exclude>
-      <h2 id="definitions-heading">What the terms mean</h2>
-      <p class="detail">General intelligence describes an ability. The other four terms name the milestones this Watch tracks.</p>
+      <h2 id="definitions-heading">Glossary</h2>
+      <div id="lookup" hidden>
+        <label for="term-query">Find a word or abbreviation</label>
+        <input type="search" id="term-query" placeholder="Try AI, AGI or forecast" aria-controls="all-terms" autocomplete="off">
+        <p id="term-count" role="status"></p>
+      </div>
+      <div id="first-terms">
+      <h3>Five ideas to start with</h3>
       <dl class="term-list">
         <div id="term-general-intelligence">
           <dt>General intelligence</dt>
-          <dd>The ability to learn across different kinds of problems and apply that learning in an unfamiliar situation. People and other animals can show it.</dd>
+          <dd>Using what you learn in one situation to solve a different problem, like using a paper map after learning directions on a phone.</dd>
         </div>
         <div id="term-agi">
           <dt>Artificial general intelligence (<bdi translate="no">AGI</bdi>)</dt>
-          <dd>An AI that reliably performs at the level of skilled people across many kinds of unfamiliar work.</dd>
+          <dd>An AI that can reliably do unfamiliar work across many fields as well as a skilled person. It might plan a building project, explain a legal document and debug software.</dd>
         </div>
         <div id="term-rsi">
           <dt>Recursive self-improvement (<bdi translate="no">RSI</bdi>)</dt>
-          <dd>An AI helps build a better successor. That successor then uses its improved abilities to help build a better one in turn.</dd>
+          <dd>AI helps improve the next version of itself, and that new version can repeat the process.</dd>
         </div>
         <div id="term-asi">
           <dt>Artificial superintelligence (<bdi translate="no">ASI</bdi>)</dt>
@@ -94,23 +153,29 @@
         </div>
         <div id="term-singularity">
           <dt>The singularity</dt>
-          <dd>AI systems help build better successors, and that cycle keeps speeding up technological progress beyond the lab.</dd>
+          <dd>AI helps build better AI, and that cycle keeps speeding up advances across society, from new materials to new medicines.</dd>
         </div>
       </dl>
       <a class="term-guide-more" href="./dashboard.html#definitions">Examples and what would count as evidence</a>
+      </div>
+      <details id="full-dictionary">
+        <summary>Browse all terms from A to Z</summary>
+        <dl class="term-list" id="all-terms"><!-- dictionary --><!-- /dictionary --></dl>
+      </details>
     </section>
+    </details>
   </main>
   <footer class="foot">
     <section class="wrap" id="about" aria-labelledby="about-heading">
-      <h2 id="about-heading">About Singularity Watch</h2>
-      <p>How fast is AI changing, and what does that mean for people? We follow published measurements, show how they shape our forecasts, and explain where the evidence is still thin.</p>
+      <h2 id="about-heading">About this report</h2>
+      <p>Singularity Watch checks the news and research every hour. The times shown are for New York. A new test result can change what we know without changing the forecast.</p>
       <nav aria-label="About Singularity Watch">
         <a href="./dashboard.html">Explore the full dashboard</a>
         <a href="./dashboard.html#methodology">How the forecasts work</a>
         <a href="./data/observatory.json">Public assessment data (JSON)</a>
         <a href="https://github.com/never-nude/arewethere.yet">Source code on GitHub</a>
       </nav>
-      <!-- Draft for Mike’s approval: Maintained by [approved author name]. Questions or corrections? Contact [approved public address]. -->
+
     </section>
   </footer>
 </body>

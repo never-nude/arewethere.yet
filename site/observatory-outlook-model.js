@@ -1,3 +1,4 @@
+import { reviewedSources } from './reviewed-results.js';
 import { dated } from './observatory-criteria.js';
 import { outlookAnchors as anchors, outlookSources, outlookResearchCheckedOn } from './observatory-outlook-sources.js';
 
@@ -132,7 +133,8 @@ function progressFor(id, m, observations, sources, pace) {
   const explanations = {
     agi: pace ? pace.last.system + ' reached 80% success on selected tasks taking an expert about ' + showNumber(pace.last.value) + ' hours. Reliable transfer across unfamiliar domains remains open.' : 'Comparable tests of broad human-level skill and transfer on unfamiliar work remain open.',
     rsi: (source('dgm-followup') ? 'A second team reproduced gains in a self-editing coding agent. ' : '') + 'The contribution of each successive generation on independent tests remains open.',
-    asi: (source('epoch-frontiermath') ? 'Epoch credited AI alone with five open mathematics solutions in its November 2026 register. ' : '') + 'Comparable superiority across other disciplines remains open.',
+    asi: (Number.isInteger(latest(observations.filter(o => o.id?.startsWith('frontiermath-open-problems-')))?.jointSolutions)
+      ? source('epoch-frontiermath') + ' ' : source('epoch-frontiermath') ? 'Epoch credited AI alone with five open mathematics solutions in its November 2026 register. ' : '') + 'Comparable superiority across other disciplines remains open.',
     singularity: (ids.includes('metr-research') ? 'METR observed faster capability gains at one lab. ' : '') + 'Independent evidence of a sustained AI-driven speedup across wider technology remains open.',
   };
   return { summary: m?.score === 100 ? 'The observatory has independently verified all required conditions for this milestone.' : explanations[id],
@@ -143,7 +145,7 @@ export function buildArrivalOutlook(assessment, { previous = null, researchForec
   const asOf = assessment.evidenceCutoff ?? assessment.checkpointAt, cutoff = dated(asOf);
   if (!cutoff) throw new Error('A dated assessment is required for the arrival outlook.');
   if (cutoff < outlookResearchCheckedOn) return null;
-  const sources = outlookSources.filter(s => {
+  const availableSources = outlookSources.filter(s => {
     // Publication month alone must not imply access on the first day of that month.
     const published = /^\d{4}-\d{2}$/.test(s.publishedOn ?? '') ?
       new Date(Date.UTC(Number(s.publishedOn.slice(0, 4)), Number(s.publishedOn.slice(5)), 0)).toISOString().slice(0, 10) : dated(s.publishedOn);
@@ -152,10 +154,12 @@ export function buildArrivalOutlook(assessment, { previous = null, researchForec
   const primary = ['espai-2024', 'leap-8', 'ai-futures-nov'];
   // A later supplement may be attached to the original reading. Replaying an
   // earlier scientific edition must never introduce then-unpublished forecasts.
-  if (!primary.every(id => sources.some(s => s.id === id))) return null;
+  if (!primary.every(id => availableSources.some(s => s.id === id))) return null;
   const observations = (assessment.observations ?? []).filter(o =>
     (!o.referenceOn || o.referenceOn <= cutoff) && (!o.publishedOn || o.publishedOn <= cutoff) &&
     (!o.retrievedAt || Date.parse(o.retrievedAt) <= Date.parse(asOf)));
+  // New reviewed results can update the explanation only once they enter an edition.
+  const sources = reviewedSources(availableSources, observations);
   const byId = new Map(assessment.milestones.map(m => [m.id, m]));
   const strict = new Map((assessment.forecasts ?? []).map(f => [f.id, f]));
   const pace = reliabilityPace(observations), panel = researchPanel(researchForecast, cutoff);

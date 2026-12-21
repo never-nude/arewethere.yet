@@ -384,7 +384,7 @@ function renderSources() {
   const checked = dataset.checkedAt ? checkTime.format(new Date(dataset.checkedAt)) : 'Unknown';
   const prefix = 'Last source check ' + checked + '. ';
   const cadence = dataset.delivery?.kind === 'github-pages'
-    ? 'Source checks are scheduled daily at midnight, 6 a.m., 9:30 a.m., and 4 p.m. Eastern.'
+    ? 'Sources are checked every hour.'
     : 'This preview checks for updated data while open.';
   byId('sources-list').replaceChildren(...sources);
   byId('data-freshness').textContent = prefix + cadence;

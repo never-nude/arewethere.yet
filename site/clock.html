@@ -41,12 +41,12 @@
         <h1 id="answer">When might the singularity arrive?</h1>
         <div class="forecast" id="forecast" data-stop="singularity" hidden>
           <p class="big" id="big"></p>
-          <p class="call" id="call"><span class="key-pin is-experts" aria-hidden="true"></span><span><b>Reference scenario</b><span id="big-away"></span></span></p>
-          <p class="also" id="also" hidden><span class="key-mark" aria-hidden="true"></span><span><b id="also-year"></b> if recent acceleration continues</span></p>
+          <p class="call" id="call"><span class="key-pin is-experts" aria-hidden="true"></span><span><b>Main estimate</b><span id="big-away"></span></span></p>
+          <p class="also" id="also" hidden><span class="key-mark" aria-hidden="true"></span><span><b id="also-year"></b> if progress keeps speeding up</span></p>
         </div>
       </div>
       <div class="hero-side">
-        <p class="meaning" id="meaning" hidden>The singularity is the point where AI builds better AI and progress speeds up everywhere. <span id="meaning-count">It is one of <a href="#stops" id="meaning-link">four milestones</a> tracked here.</span> The reference scenario is anchored to surveys of AI experts.</p>
+        <p class="meaning" id="meaning" hidden>The singularity is the point where AI builds better AI and progress speeds up everywhere. <span id="meaning-count">It is one of <a href="#stops" id="meaning-link">four milestones</a> tracked here.</span> The main estimate draws on surveys of AI experts. The date could change.</p>
         <p class="stamp" id="stamp"></p>
       </div>
       <p class="notice" id="notice" role="status" hidden></p>
@@ -54,24 +54,30 @@
     </section>
 
     <section class="band far" id="ladder" aria-labelledby="ladder-q" hidden>
-      <h2 id="ladder-q">How far have we come?</h2>
+      <h2 id="ladder-q">How much work can AI do on its own?</h2>
       <p class="answer" id="claim"></p>
-      <p class="detail">These are computer tasks, measured by how long a human expert needs to finish them. The AI succeeds at a task of that length about half the time, so this marks the edge of what it can do, not what it does reliably.</p>
+      <p class="detail">The independent lab METR measures computer tasks by how long a skilled person would take. The chart tracks the task length where AI has about a 50% chance of success.</p>
+      <ul class="task-results" id="task-results" aria-label="Best test results by chance of success"></ul>
+      <p class="task-note" id="task-note"></p>
+      <details class="numbers" id="task-uncertainty" hidden>
+        <summary>How certain are these numbers?</summary>
+        <p id="task-ranges"></p>
+      </details>
       <figure class="ladder">
-        <div class="chart" id="ladder-chart" tabindex="0" role="group" aria-roledescription="chart" aria-label="The longest task the best AI can finish on its own" aria-describedby="ladder-help"></div>
-        <p class="sr" id="ladder-help">Use the left and right arrow keys to step through the measurements.</p>
+        <div class="chart" id="ladder-chart" tabindex="0" role="group" aria-roledescription="chart" aria-label="Task length at 50% success, in hours of human work" aria-describedby="ladder-help"></div>
+        <p class="sr" id="ladder-help">Use the left and right arrow keys to explore test results and projections. Escape closes the details.</p>
         <p class="sr" id="ladder-live" aria-live="polite"></p>
         <ul class="legend" aria-label="How to read the chart">
-          <li><svg width="34" height="12" viewBox="0 0 34 12" aria-hidden="true"><line class="key-line" x1="1" y1="6" x2="33" y2="6"/><circle class="key-dot" cx="17" cy="6" r="4"/></svg>Best AI each month</li>
-          <li><svg width="34" height="12" viewBox="0 0 34 12" aria-hidden="true"><line class="key-dash" x1="1" y1="6" x2="33" y2="6"/></svg>The pace, carried forward</li>
-          <li><svg width="34" height="12" viewBox="0 0 34 12" aria-hidden="true"><rect class="key-wash" x="1" y="1" width="32" height="10" rx="2"/></svg>If it speeds up or slows</li>
+          <li><svg width="34" height="12" viewBox="0 0 34 12" aria-hidden="true"><line class="key-line" x1="1" y1="6" x2="33" y2="6"/><circle class="key-dot" cx="17" cy="6" r="4"/></svg>Best test result by release month</li>
+          <li id="key-projection"><svg width="34" height="12" viewBox="0 0 34 12" aria-hidden="true"><line class="key-dash" x1="1" y1="6" x2="33" y2="6"/></svg>Estimate if the trend continues</li>
+          <li id="key-band"><svg width="34" height="12" viewBox="0 0 34 12" aria-hidden="true"><rect class="key-wash" x="1" y="1" width="32" height="10" rx="2"/></svg>Faster or slower progress</li>
         </ul>
         <p class="replay"><button type="button" class="reset" id="replay" hidden>Play the climb again</button></p>
-        <figcaption>Each dot is the best AI of its month, as tested by METR, an independent lab. The dashes carry the same pace forward and fade where that guess has never been tested.</figcaption>
+        <figcaption>Read from left to right. Higher dots mean longer tasks. Select a dot or use the arrow keys to see the result. <span id="projection-note">The dashed line fades where the estimate reaches further into the future than researchers have tested.</span></figcaption>
         <details class="numbers">
-          <summary>See the numbers</summary>
-          <div class="table-wrap"><table>
-            <thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Longest task</th><th scope="col">Basis</th><th scope="col">If it speeds up or slows</th></tr></thead>
+          <summary>Table of task lengths</summary>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Task lengths at 50% success"><table>
+            <thead><tr><th scope="col">When</th><th scope="col">AI or target</th><th scope="col">Task length</th><th scope="col">Based on</th><th scope="col">Other possible dates</th></tr></thead>
             <tbody id="ladder-rows"></tbody>
           </table></div>
         </details>
@@ -79,28 +85,30 @@
     </section>
 
     <section class="band stops" id="stops" aria-labelledby="stops-q" hidden>
-      <h2 id="stops-q">What are we counting down to?</h2>
+      <h2 id="stops-q">When could AI reach each milestone?</h2>
       <p class="answer" id="stops-answer"></p>
+      <p class="detail">Choose a scenario to see how the dates change. Each one makes different assumptions about how quickly AI improves. Add your age to see how old you might be.</p>
       <figure>
         <div class="pick">
-          <p class="pick-title" id="futures-title">Pick a future</p>
+          <p class="pick-title" id="futures-title">Compare scenarios</p>
           <div class="asks" id="futures" role="group" aria-labelledby="futures-title"></div>
           <div class="age">
-            <label for="age">How old are you now?</label>
+            <label for="age">Your age today (optional)</label>
             <output id="age-out" for="age">Slide to set</output>
             <input type="range" id="age" min="5" max="95" step="1" value="35">
           </div>
         </div>
         <div class="stops-chart" id="stops-chart"></div>
+        <p class="sr" id="stops-live" role="status" aria-atomic="true"></p>
         <ul class="legend" aria-label="How to read the chart">
-          <li><span class="key-pin is-experts" aria-hidden="true"></span>The future you picked</li>
-          <li><span class="key-mark" aria-hidden="true"></span>The other published scenarios</li>
+          <li><span class="key-pin is-experts" aria-hidden="true"></span>Selected scenario</li>
+          <li><span class="key-mark" aria-hidden="true"></span>Other scenarios</li>
           <li><span class="key-span" aria-hidden="true"></span>Earliest to latest</li>
         </ul>
         <figcaption id="stops-note"></figcaption>
         <details class="numbers">
-          <summary>See the numbers</summary>
-          <div class="table-wrap"><table>
+          <summary>Table of estimated years</summary>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Estimated years by scenario"><table>
             <thead><tr id="stops-head"></tr></thead>
             <tbody id="stops-rows"></tbody>
           </table></div>
@@ -109,14 +117,15 @@
     </section>
 
     <section class="band whatif" id="whatif" aria-labelledby="whatif-q" hidden>
-      <h2 id="whatif-q">What could speed us up or slow us down?</h2>
-      <p class="answer">Turn the dials and see.</p>
+      <h2 id="whatif-q">What could change the forecast?</h2>
+      <p class="answer">Try your own scenario.</p>
+      <p class="detail">Pick a question or move a slider to see how the year changes. Your choices only affect this experiment.</p>
       <div class="console">
         <div class="console-out">
           <div class="result" data-stop="singularity">
-            <p class="result-name">Your scenario</p>
+            <p class="result-name">Your estimate for the singularity</p>
             <p class="result-yours"><b id="whatif-year"></b><span class="sr">, </span><span id="whatif-year-shift"></span></p>
-            <p class="result-base">Published reference: <b id="whatif-base"></b></p>
+            <p class="result-base">Main estimate <b id="whatif-base"></b></p>
           </div>
           <div class="meter">
             <div class="gauge" id="gauge"></div>
@@ -129,7 +138,7 @@
           <div class="result is-next" id="whatif-next-box">
             <p class="result-name" id="whatif-next-name">The next task length</p>
             <p class="result-yours"><b id="whatif-next"></b><span class="sr">, </span><span id="whatif-next-shift"></span></p>
-            <p class="result-base">At today’s pace: <b id="whatif-next-base"></b></p>
+            <p class="result-base">At today’s pace <b id="whatif-next-base"></b></p>
           </div>
           <div class="road-box" id="road-next-box" aria-hidden="true">
             <div class="road" id="road-next"><i class="road-base"></i><i class="road-pin"></i></div>
@@ -140,7 +149,7 @@
         <div class="console-in">
           <div class="asks-head">
             <p class="asks-title" id="asks-title">What if…</p>
-            <button type="button" class="reset" id="whatif-reset">Reset the dials</button>
+            <button type="button" class="reset" id="whatif-reset">Reset sliders</button>
           </div>
           <div id="presets">
             <div class="asks" id="asks" role="group" aria-labelledby="asks-title"></div>
@@ -152,19 +161,24 @@
           <div class="dials" id="dials"></div>
         </div>
       </div>
-      <p class="fine">A thought experiment, not part of the forecast. It assumes computing power grows only as fast as its scarcest ingredient, that about three quarters of progress comes from computing power and a quarter from better methods, and that the time left stretches or shrinks with the speed. The split follows <a href="https://epoch.ai/blog/algorithmic-progress-in-language-models">Epoch AI’s estimate</a>. The link between computing power and task length follows <a href="https://arxiv.org/abs/2511.19492">Whitfill, Snodin and Becker</a>.</p>
+      <details class="numbers fine">
+        <summary>How does the experiment work?</summary>
+        <p>Building more data centres helps only if there are enough chips, money and electricity to run them. The slowest of those four limits how fast computing power can grow.</p>
+        <p>We assume computing power accounts for about three quarters of progress and better methods for the rest. If progress doubles, the wait is half as long. A pause adds time to that wait.</p>
+        <p>The assumptions draw on research by <a href="https://epoch.ai/blog/algorithmic-progress-in-language-models">Epoch AI</a> and <a href="https://arxiv.org/abs/2511.19492">Whitfill, Snodin and Becker</a>.</p>
+      </details>
     </section>
 
     <section class="band pace" id="pace" aria-labelledby="pace-q" hidden>
-      <h2 id="pace-q">How fast are we going?</h2>
+      <h2 id="pace-q">How quickly did AI improve on these tests?</h2>
       <p class="answer" id="pace-answer"></p>
       <p class="detail" id="pace-detail"></p>
       <figure>
         <ol class="moments" id="moments"></ol>
-        <figcaption>Record holders on the same test, drawn to scale.</figcaption>
+        <figcaption>Each bar shows how long a skilled person would need for a task that AI could complete about half the time.</figcaption>
       </figure>
       <figure class="doubling" id="doubling" hidden>
-        <p class="pick-title">And if it keeps doubling?</p>
+        <p class="pick-title">What if task length keeps doubling?</p>
         <div class="double-row">
           <button type="button" class="go" id="double-go">Double it</button>
           <button type="button" class="reset" id="double-back">Start over</button>
@@ -176,12 +190,14 @@
     </section>
 
     <section class="band field" id="field" aria-labelledby="field-q" hidden>
-      <h2 id="field-q">Who else is on the road?</h2>
+      <h2 id="field-q">How do different AI systems compare?</h2>
       <p class="answer" id="field-answer"></p>
+      <p class="detail">Each dot represents one AI system, also called a model. Newer models appear farther right. Higher dots mean better scores across a mix of tests.</p>
       <figure>
         <div class="asks" id="field-labs" role="group" aria-label="Spotlight a lab"></div>
         <div class="chart" id="field-chart" tabindex="0" role="group" aria-roledescription="chart" aria-label="Every scored AI model by release date and combined test score" aria-describedby="field-help"></div>
-        <p class="sr" id="field-help">Use the left and right arrow keys to step through the record holders.</p>
+        <p class="sr" id="field-help">Use the left and right arrow keys to explore the highlighted models. Escape closes the details.</p>
+        <p id="field-selection" class="field-selection" role="status" aria-atomic="true"></p>
         <p class="sr" id="field-live" aria-live="polite"></p>
         <ul class="legend" aria-label="How to read the chart">
           <li><span class="key-lab" data-lab="openai" aria-hidden="true"></span>OpenAI</li>
@@ -190,10 +206,10 @@
           <li><span class="key-lab" aria-hidden="true"></span>Every other lab</li>
           <li><svg width="34" height="12" viewBox="0 0 34 12" aria-hidden="true"><path class="record-line" d="M1 10H12V5H23V2H33"/></svg>Best score so far</li>
         </ul>
-        <figcaption>Each dot is one AI model, placed by the day it came out and by its combined score on dozens of tests, worked out by <a id="field-source" href="https://epoch.ai/eci">Epoch AI</a>. Higher is more capable. Tap a lab to light it up.</figcaption>
+        <figcaption><a id="field-source" href="https://epoch.ai/eci">Epoch AI</a> combines scores from many tests into a single number. A few points can fall within the margin of error. Choose a lab to highlight its models, then select a dot or use the arrow keys for details.</figcaption>
         <details class="numbers">
           <summary>See the record holders</summary>
-          <div class="table-wrap"><table>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Models that set a new top score"><table>
             <thead><tr><th scope="col">When</th><th scope="col">Model</th><th scope="col">Lab</th><th scope="col">Score</th></tr></thead>
             <tbody id="field-rows"></tbody>
           </table></div>
@@ -202,9 +218,15 @@
     </section>
 
     <section class="band work" id="work" aria-labelledby="work-q" hidden>
-      <h2 id="work-q">Has anything changed yet?</h2>
+      <h2 id="work-q">Does AI help people at work?</h2>
       <p class="answer" id="work-answer"></p>
+      <p class="detail">Choose either side of a comparison to see the difference. Each square stands for one issue, minute or task.</p>
       <div class="effects" id="effects"></div>
+      <aside class="pilot" id="work-pilot" aria-labelledby="pilot-title" hidden>
+        <h3 id="pilot-title">Does the choice of AI matter?</h3>
+        <p>Two groups of programmers tried to make the same program run faster. The group using Fable 5 took about <b>4.4 hours</b> to match what the group using Opus 4.6 achieved in eight hours. With only seven people per group, the difference could have been due to chance.</p>
+        <a href="https://metr.org/notes/2026-11-30-measuring-ai-uplift-on-a-fixed-research-task/">Read the METR study from November 30, 2026</a>
+      </aside>
     </section>
   </main>
 

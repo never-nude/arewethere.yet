@@ -29,13 +29,21 @@ test('both published headers and metadata reflect a verified bulletin for this c
     const body = html.slice(html.indexOf('<main'), heroEnd);
     if (page === 'index.html') {
       assert.match(body, /id="big" data-kind="year">2062<\/p>/);
-      assert.match(body, /<b>Reference scenario<\/b>/);
+      assert.match(body, /<b>Main estimate<\/b>/);
     } else assert.match(body, /Singularity reference year 2062/);
-    assert.match(body, /Scenario range 2040–2095/);
-    assert.match(body, /extends beyond 2100/);
+    if (page === 'index.html') {
+      assert.match(body, /Other estimates span 2040 to 2095/);
+      assert.match(body, /It might never happen/);
+      assert.match(body, /A look at AI progress/);
+      assert.match(body, /<details class="report-fold" id="outlook-details">/);
+      assert.ok(body.indexOf('id="answer"') < body.indexOf('id="outlook-details"'));
+    } else {
+      assert.match(body, /Scenario range 2040–2095/);
+      assert.match(body, /extends beyond 2100/);
+    }
     assert.ok(body.includes('<time datetime="' + checkpointAt + '">Nov 25, 2026, 9:30 AM EST</time>'));
     for (const attr of ['name="description"', 'property="og:description"'])
-      assert.ok(html.includes('<meta ' + attr + ' content="Singularity reference year 2062.'));
+      assert.equal(html.includes('<meta ' + attr + ' content="Singularity reference year 2062.'), page !== 'index.html');
     const data = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);
     const [website, dataset] = data['@graph'];
     assert.equal(website['@type'], 'WebSite');

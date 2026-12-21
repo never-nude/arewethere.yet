@@ -4,14 +4,15 @@ import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkpointMetrics, getSignals } from '../src/signals.mjs';
+import { collectReporting } from '../src/reporting.mjs';
+import { getSignals } from '../src/signals.mjs';
 import { buildIndex } from '../site/index-model.js';
 import { summarizeScaleHistory } from '../site/front-scale.js';
 import { buildCompanionFeed, observatoryCompanionReading } from '../site/companion-feed.js';
 import { checkResearchForecast } from '../site/research-forecast.js';
 import { buildObservatoryAssessment } from '../site/observatory-model.js';
 import { deriveField } from '../site/observatory-field-model.js';
-import { checkTimes, checkTimeZone, checkpointForRun, checkpointWindow, fourCheckStartDay } from '../site/checkpoint-schedule.js';
+import { checkTimes, checkTimeZone, checkpointForRun, checkpointWindow, hourlyStart } from '../site/checkpoint-schedule.js';
 import { publishHtml } from './publish-html.mjs';
 import { collectModelResources } from './model-resources.mjs';
 import firstResources from '../site/data/first-training-resources.js';
@@ -40,12 +41,13 @@ async function priorV1Release() {
 }
 
 async function collect(previous) {
-  const [current, researchForecast] = await Promise.all([
-    getSignals(), checkResearchForecast(previous?.researchForecast),
+  const [current, researchForecast, reporting] = await Promise.all([
+    getSignals({ previous }), checkResearchForecast(previous?.researchForecast),
+    collectReporting({ previous: previous?.reporting }),
   ]);
   const pending = await loadCandidateQueue(process.env.OBSERVATORY_CANDIDATE_DIR,
     previous?.checkedAt ?? new Date(Date.parse(current.checkedAt) - 7 * 86400000).toISOString(), current.checkedAt);
-  const preserveMetrics = checkpointMetrics(current, previous);
+  const preserveMetrics = current.metrics;
   const scoredModels = preserveMetrics.find(m => m.id === 'breadth')?.observations || [];
   const lastResources = previous?.modelResources ?? (firstResources.checkedAt <= current.checkedAt ? firstResources : null);
   const modelResources = await collectModelResources(scoredModels, current.checkedAt, lastResources);
@@ -84,6 +86,7 @@ async function collect(previous) {
     : observed;
   const published = {
     ...current,
+    reporting,
     candidateDiscovery: pending,
     modelResources,
     observatoryObservations,
@@ -167,7 +170,10 @@ const archiveRow = row => {
 };
 const feed = {
   schemaVersion: 2, status: record.kind === 'official' ? 'validated' : 'commissioning',
-  schedule: { timezone: checkTimeZone, times: checkTimes, effectiveLocalDate: fourCheckStartDay },
+  schedule: { timezone: checkTimeZone, times: checkTimes, effectiveLocalDate: hourlyStart.slice(0, 10), effectiveAt: hourlyStart, intervalMinutes: 60 },
+  // Reporting is context. A release between scheduled assessments can check
+  // bylines and links without reissuing or recomputing the official forecast.
+  reporting: plan ? record.signals.reporting : await collectReporting({ previous: record.signals.reporting }),
   assessment: record.assessment, currentRecord: publicRow(latest),
   commissioning: commissioning ? publicRow(commissioning) : null,
   archive: records.filter(item => item.kind === 'official').map(archiveRow),
@@ -212,6 +218,7 @@ for (const row of bundled) {
 if (legacyBytes) await writeFile(new URL('data/legacy-v1.json', target), legacyBytes);
 await writeFile(new URL(firstResourceUrl, target), JSON.stringify(firstResources));
 await writeFile(new URL('data/observatory.json', target), JSON.stringify(feed));
+console.log('Journalism:', feed.reporting.articles.length, 'articles.', feed.reporting.sources.map(row => row.name + ' ' + row.status).join(', '));
 await publishHtml(target, feed);
 await writeFile(new URL('data/signals.json', target), JSON.stringify(record.signals));
 const publicCompanion = {...record.companion};
